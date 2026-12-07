@@ -53,7 +53,19 @@ class MotionSample:
     orientation: Quaternion | None = None
     orientation_provenance: Provenance | None = None
 
+    angular_velocity_rad_s: Vector3 | None = None
+    angular_acceleration_rad_s2: Vector3 | None = None
+    orientation_frame: ReferenceFrame = ReferenceFrame.NED
+    position_provenance: Provenance = Provenance.MEASURED
+    position_stddev_m: float | None = None
+
     def __post_init__(self) -> None:
+        if self.position_stddev_m is not None and (
+            not math.isfinite(self.position_stddev_m) or self.position_stddev_m < 0
+        ):
+            raise ValueError("Invalid position uncertainty")
+        if self.orientation_frame == ReferenceFrame.BODY:
+            raise ValueError("Orientation must map body to a reference frame")
         if not self.object_id or not self.source_id or not math.isfinite(self.timestamp_s):
             raise ValueError("Invalid sample identity or timestamp")
         if (self.orientation is None) != (self.orientation_provenance is None):
