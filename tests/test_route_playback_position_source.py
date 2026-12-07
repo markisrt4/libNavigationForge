@@ -137,7 +137,7 @@ def test_real_playback_thread_delivers_route_positions_and_stops_cleanly() -> No
         assert arrived.wait(timeout=2.0)
         source.stop_route()
         count = len(received)
-        assert received[-1].longitude_deg == pytest.approx(-82.99)
+        assert received[-1].longitude_rad == pytest.approx(math.radians(-82.99))
         assert all(state.source == "route-simulation" for state in received)
         live.start.call_args.args[0](PositionState(source="android"))
         assert len(received) == count + 1
