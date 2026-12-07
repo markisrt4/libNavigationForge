@@ -1,0 +1,55 @@
+"""WGS84 Earth-fixed coordinates and local tangent-frame vector rotations."""
+
+import math
+
+from navigationforge.geospatial import AltitudeReference, GeoPoint
+from navigationforge.kinematics import Vector3
+
+WGS84_A_M = 6378137.0
+WGS84_E2 = 6.6943799901413165e-3
+
+
+def geodetic_to_ecef(point: GeoPoint) -> Vector3:
+    """Convert an ellipsoidal geographic position to ECEF meters."""
+    if point.altitude_m is None or point.altitude_reference != AltitudeReference.ELLIPSOID:
+        raise ValueError("Ellipsoidal altitude is required")
+    lat, lon = point.latitude_rad, point.longitude_rad
+    sin_lat, cos_lat = math.sin(lat), math.cos(lat)
+    n = WGS84_A_M / math.sqrt(1 - WGS84_E2 * sin_lat**2)
+    h = point.altitude_m
+    return Vector3(
+        (n + h) * cos_lat * math.cos(lon),
+        (n + h) * cos_lat * math.sin(lon),
+        (n * (1 - WGS84_E2) + h) * sin_lat,
+    )
+
+
+def ecef_vector_to_enu(vector: Vector3, origin: GeoPoint) -> Vector3:
+    """Rotate an ECEF displacement or velocity into local ENU axes."""
+    lat, lon = origin.latitude_rad, origin.longitude_rad
+    slat, clat = math.sin(lat), math.cos(lat)
+    slon, clon = math.sin(lon), math.cos(lon)
+    x, y, z = vector.x, vector.y, vector.z
+    return Vector3(
+        -slon * x + clon * y,
+        -slat * clon * x - slat * slon * y + clat * z,
+        clat * clon * x + clat * slon * y + slat * z,
+    )
+
+
+def enu_vector_to_ecef(vector: Vector3, origin: GeoPoint) -> Vector3:
+    """Rotate a local ENU vector into ECEF axes."""
+    lat, lon = origin.latitude_rad, origin.longitude_rad
+    slat, clat = math.sin(lat), math.cos(lat)
+    slon, clon = math.sin(lon), math.cos(lon)
+    e, n, u = vector.x, vector.y, vector.z
+    return Vector3(
+        -slon * e - slat * clon * n + clat * clon * u,
+        clon * e - slat * slon * n + clat * slon * u,
+        clat * n + slat * u,
+    )
+
+
+def enu_to_ned(vector: Vector3) -> Vector3:
+    """Convert ENU to NED or NED to ENU."""
+    return Vector3(vector.y, vector.x, -vector.z)
