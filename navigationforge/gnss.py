@@ -32,11 +32,11 @@ def normalize_report(report: GnssReport, *, source: str, received_at: datetime) 
     """Translate a receiver report without opening or controlling the receiver."""
     return PositionState(
         received_at=received_at,
-        latitude_deg=report.latitude,
-        longitude_deg=report.longitude,
+        latitude_rad=math.radians(report.latitude) if report.latitude is not None else None,
+        longitude_rad=math.radians(report.longitude) if report.longitude is not None else None,
         altitude_m=report.altitude,
         speed_mps=report.speed,
-        course_deg=report.track,
+        course_rad=math.radians(report.track) if report.track is not None else None,
         fix_mode=report.mode,
         satellites_visible=report.satellites_visible,
         satellites_used=report.satellites_used,
@@ -46,7 +46,7 @@ def normalize_report(report: GnssReport, *, source: str, received_at: datetime) 
 
 def has_usable_position(position: PositionState) -> bool:
     """Apply ORC's fresh host-position eligibility rules."""
-    lat, lon = position.latitude_deg, position.longitude_deg
+    lat, lon = position.latitude_rad, position.longitude_rad
     return (
         not position.is_cached
         and position.has_fix
@@ -54,6 +54,6 @@ def has_usable_position(position: PositionState) -> bool:
         and lon is not None
         and math.isfinite(lat)
         and math.isfinite(lon)
-        and -90 <= lat <= 90
-        and -180 <= lon <= 180
+        and -math.pi / 2 <= lat <= math.pi / 2
+        and -math.pi <= lon <= math.pi
     )
