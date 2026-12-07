@@ -2,7 +2,7 @@
 
 from dataclasses import replace
 
-from navigationforge.geospatial import destination, distance_m, initial_bearing_rad
+from navigationforge.geospatial import interpolate_position
 from navigationforge.kinematics import MotionSample, Provenance, Vector3
 
 
@@ -26,17 +26,7 @@ def interpolate_samples(first: MotionSample, second: MotionSample, time_s: float
     if time_s == second.timestamp_s:
         return second
     f = (time_s - first.timestamp_s) / (second.timestamp_s - first.timestamp_s)
-    a, b = first.position, second.position
-    distance = distance_m(a, b)
-    point = a if distance < 1e-8 else destination(a, initial_bearing_rad(a, b), distance * f)
-    altitude = None
-    if (
-        a.altitude_reference == b.altitude_reference
-        and a.altitude_m is not None
-        and b.altitude_m is not None
-    ):
-        altitude = a.altitude_m + (b.altitude_m - a.altitude_m) * f
-    point = replace(point, altitude_m=altitude)
+    point = interpolate_position(first.position, second.position, f)
     orientation = None
     if (
         first.orientation_frame == second.orientation_frame

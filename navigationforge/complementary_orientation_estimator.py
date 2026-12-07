@@ -63,9 +63,7 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
             filter_weight * gyro_pitch_rad + (1.0 - filter_weight) * acceleration_pitch_rad
         )
         self._pitch_rad = max(-(math.pi / 2), min((math.pi / 2), blended_pitch_rad))
-        self._heading_rad = (
-            self._heading_rad + (angular_velocity_rad_s.z * elapsed_s)
-        ) % math.tau
+        self._heading_rad = (self._heading_rad + (angular_velocity_rad_s.z * elapsed_s)) % math.tau
 
         return Orientation(
             heading_rad=self._heading_rad,

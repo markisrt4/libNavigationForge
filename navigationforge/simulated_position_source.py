@@ -71,7 +71,7 @@ class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
             raise ValueError("route shape must contain at least two points")
 
         total_m = route.length_m
-        simulated_duration_s = max(self._period_s, route.duration_seconds / time_scale)
+        simulated_duration_s = max(self._period_s, route.duration_s / time_scale)
         with self._route_lock:
             self._route = route
             self._route_progress_m = 0.0
