@@ -66,3 +66,26 @@ class Quaternion:
         left = math.sin((1 - fraction) * angle) / math.sin(angle)
         right = math.sin(fraction * angle) / math.sin(angle)
         return Quaternion(*(left * x + right * y for x, y in zip(a, b, strict=True)))
+
+    def rotate(self, x: float, y: float, z: float) -> tuple[float, float, float]:
+        """Rotate a Cartesian vector without normalizing its magnitude."""
+        tx = 2 * (self.y * z - self.z * y)
+        ty = 2 * (self.z * x - self.x * z)
+        tz = 2 * (self.x * y - self.y * x)
+        return (
+            x + self.w * tx + self.y * tz - self.z * ty,
+            y + self.w * ty + self.z * tx - self.x * tz,
+            z + self.w * tz + self.x * ty - self.y * tx,
+        )
+
+    def to_euler(self) -> tuple[float, float, float]:
+        """Return roll, pitch and yaw in radians; roll is zero at gimbal lock."""
+        w, x, y, z = self.w, self.x, self.y, self.z
+        sine = 2 * (w * y - z * x)
+        if abs(sine) >= 1 - 1e-12:
+            return 0.0, math.copysign(math.pi / 2, sine), 2 * math.atan2(z, w)
+        return (
+            math.atan2(2 * (w * x + y * z), 1 - 2 * (x*x + y*y)),
+            math.asin(sine),
+            math.atan2(2 * (w * z + x * y), 1 - 2 * (y*y + z*z)),
+        )
