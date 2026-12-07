@@ -41,7 +41,7 @@ class Vector3:
 
 @dataclass(frozen=True, slots=True)
 class MotionSample:
-    """Timestamped object state; timestamp is UTC Unix seconds."""
+    """UTC Unix seconds; angular rates and accelerations use body axes."""
 
     object_id: str
     source_id: str
