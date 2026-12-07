@@ -9,9 +9,6 @@ description = "Source-independent navigation and motion estimation"
 requires-python = ">=3.12"
 dependencies = []
 
-[project.optional-dependencies]
-dev = ["pytest", "ruff", "mypy"]
-
 [tool.setuptools.packages.find]
 include = ["navigationforge*"]
 
