@@ -4,6 +4,7 @@ import math
 from collections import deque
 from dataclasses import dataclass, replace
 
+from navigationforge.angular_motion import integrate_orientation
 from navigationforge.geospatial import destination
 from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame, Vector3
 from navigationforge.interpolation import interpolate_samples
@@ -26,7 +27,7 @@ class ObjectTrack:
                  prediction_limit_s: float = 3.0) -> None:
         if capacity < 2 or not all(
             math.isfinite(v) and v >= 0 for v in (stale_after_s, prediction_limit_s)
-        ) or prediction_limit_s > stale_after_s:
+        ) or prediction_limit_s > min(stale_after_s, 60.0):
             raise ValueError("Invalid tracking limits")
         self._history: deque[MotionSample] = deque(maxlen=capacity)
         self._stale_after = stale_after_s
@@ -103,7 +104,15 @@ class ObjectTrack:
             sample, position=point, timestamp_s=sample.timestamp_s + dt,
             velocity_m_s=velocity_next, position_provenance=Provenance.PREDICTED,
             position_stddev_m=None,
-            orientation=None, orientation_provenance=None,
+            orientation=(
+                integrate_orientation(sample.orientation, sample.angular_velocity_rad_s, dt,
+                                      sample.angular_acceleration_rad_s2)
+                if sample.orientation is not None and sample.angular_velocity_rad_s is not None
+                else sample.orientation
+            ),
+            orientation_provenance=(
+                Provenance.PREDICTED if sample.orientation is not None else None
+            ),
         )
         return TrackEstimate(predicted, age, True, False)
 
