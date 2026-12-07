@@ -1,0 +1,60 @@
+"""Generic frame-aware motion contracts."""
+
+import math
+from dataclasses import dataclass
+from enum import Enum
+
+from navigationforge.geospatial import GeoPoint
+from navigationforge.orientation import Quaternion
+
+
+class ReferenceFrame(Enum):
+    """Coordinate axes for vector components."""
+
+    ECEF = "ecef"
+    ENU = "enu"
+    NED = "ned"
+    BODY = "body"
+
+
+class Provenance(Enum):
+    """Origin of a state estimate."""
+
+    MEASURED = "measured"
+    ESTIMATED = "estimated"
+    INTERPOLATED = "interpolated"
+    PREDICTED = "predicted"
+
+
+@dataclass(frozen=True, slots=True)
+class Vector3:
+    """Finite Cartesian vector."""
+
+    x: float
+    y: float
+    z: float
+
+    def __post_init__(self) -> None:
+        if not all(math.isfinite(v) for v in (self.x, self.y, self.z)):
+            raise ValueError("Vector must be finite")
+
+
+@dataclass(frozen=True, slots=True)
+class MotionSample:
+    """Timestamped object state; timestamp is UTC Unix seconds."""
+
+    object_id: str
+    source_id: str
+    timestamp_s: float
+    position: GeoPoint
+    velocity_m_s: Vector3 | None = None
+    acceleration_m_s2: Vector3 | None = None
+    frame: ReferenceFrame = ReferenceFrame.NED
+    orientation: Quaternion | None = None
+    orientation_provenance: Provenance | None = None
+
+    def __post_init__(self) -> None:
+        if not self.object_id or not self.source_id or not math.isfinite(self.timestamp_s):
+            raise ValueError("Invalid sample identity or timestamp")
+        if (self.orientation is None) != (self.orientation_provenance is None):
+            raise ValueError("Orientation and its provenance must be supplied together")
