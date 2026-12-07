@@ -20,7 +20,7 @@ from navigationforge.navigation_state import PositionState
 
 
 def test_stationary_calibration() -> None:
-    sample = InertialSample(Vector3(0, 0, 10), Vector3(.1, .2, .3))
+    sample = InertialSample(Vector3(0, 0, 10), Vector3(0.1, 0.2, 0.3))
     calibration = calibrate_stationary([sample] * 10)
     corrected = correct_motion(sample, calibration)
     assert corrected.acceleration_mps2.z == pytest.approx(9.80665)
@@ -48,8 +48,16 @@ def test_inertial_estimation() -> None:
 
 
 def test_gnss_conversion() -> None:
-    report = SimpleNamespace(latitude=42., longitude=-83., altitude=100., speed=10.,
-                             track=90., mode=3, satellites_visible=12, satellites_used=9)
+    report = SimpleNamespace(
+        latitude=42.0,
+        longitude=-83.0,
+        altitude=100.0,
+        speed=10.0,
+        track=90.0,
+        mode=3,
+        satellites_visible=12,
+        satellites_used=9,
+    )
     state = normalize_report(report, source="gpsd", received_at=datetime.now(timezone.utc))
     assert has_usable_position(state)
     motion = position_to_motion(state, object_id="vehicle")

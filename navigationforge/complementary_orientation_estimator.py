@@ -7,11 +7,11 @@ from __future__ import annotations
 
 import math
 
+from navigationforge.kinematics import Vector3
 from navigationforge.orientation_estimator_if import (
     Orientation,
     OrientationEstimatorIf,
 )
-from navigationforge.kinematics import Vector3
 
 
 class ComplementaryOrientationEstimator(OrientationEstimatorIf):

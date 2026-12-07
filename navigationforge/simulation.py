@@ -19,9 +19,12 @@ def constant_course(
     count: int,
 ) -> tuple[MotionSample, ...]:
     """Generate reproducible samples on a spherical great-circle path."""
-    if not all(math.isfinite(v) for v in (
-        start_s, course_rad, speed_m_s, climb_m_s, interval_s
-    )) or speed_m_s < 0 or interval_s <= 0 or count < 0:
+    if (
+        not all(math.isfinite(v) for v in (start_s, course_rad, speed_m_s, climb_m_s, interval_s))
+        or speed_m_s < 0
+        or interval_s <= 0
+        or count < 0
+    ):
         raise ValueError("Invalid simulation parameters")
     samples = []
     for index in range(count):
@@ -35,9 +38,14 @@ def constant_course(
             from navigationforge.geospatial import initial_bearing_rad
 
             reverse = initial_bearing_rad(point, origin) + math.pi
-        samples.append(MotionSample(
-            object_id, "simulation", start_s + elapsed, point,
-            Vector3(speed_m_s * math.cos(reverse), speed_m_s * math.sin(reverse), -climb_m_s),
-            frame=ReferenceFrame.NED,
-        ))
+        samples.append(
+            MotionSample(
+                object_id,
+                "simulation",
+                start_s + elapsed,
+                point,
+                Vector3(speed_m_s * math.cos(reverse), speed_m_s * math.sin(reverse), -climb_m_s),
+                frame=ReferenceFrame.NED,
+            )
+        )
     return tuple(samples)

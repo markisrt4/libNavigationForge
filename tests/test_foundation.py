@@ -15,9 +15,9 @@ def test_antimeridian() -> None:
     second = GeoPoint(0, math.radians(-179))
     assert distance_m(first, second) == pytest.approx(222390, rel=1e-5)
     assert initial_bearing_rad(first, second) == pytest.approx(math.pi / 2)
-    assert destination(first, math.pi / 2, distance_m(first, second)).longitude_rad == pytest.approx(
-        second.longitude_rad
-    )
+    assert destination(
+        first, math.pi / 2, distance_m(first, second)
+    ).longitude_rad == pytest.approx(second.longitude_rad)
 
 
 def test_invalid_coordinates() -> None:

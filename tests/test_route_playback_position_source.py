@@ -9,17 +9,20 @@ from unittest.mock import Mock
 
 import pytest
 
+from navigationforge.geospatial import GeoPoint
 from navigationforge.navigation_state import PositionState
+from navigationforge.route_geometry import RouteGeometry
 from navigationforge.route_playback_position_source import RoutePlaybackPositionSource
 from navigationforge.simulated_position_source import SimulatedPositionSource
-from navigationforge.geospatial import GeoPoint
-from navigationforge.route_geometry import RouteGeometry
 
 
 def _route() -> RouteGeometry:
     return RouteGeometry(
-        (GeoPoint(math.radians(42), math.radians(-83)),
-         GeoPoint(math.radians(42), math.radians(-82.99))), 120.0,
+        (
+            GeoPoint(math.radians(42), math.radians(-83)),
+            GeoPoint(math.radians(42), math.radians(-82.99)),
+        ),
+        120.0,
     )
 
 

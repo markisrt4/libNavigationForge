@@ -6,8 +6,8 @@ from dataclasses import dataclass, replace
 
 from navigationforge.angular_motion import integrate_orientation
 from navigationforge.geospatial import destination
-from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame, Vector3
 from navigationforge.interpolation import interpolate_samples
+from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame, Vector3
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,11 +23,14 @@ class TrackEstimate:
 class ObjectTrack:
     """Bounded history for one object and one telemetry source."""
 
-    def __init__(self, *, capacity: int = 120, stale_after_s: float = 10.0,
-                 prediction_limit_s: float = 3.0) -> None:
-        if capacity < 2 or not all(
-            math.isfinite(v) and v >= 0 for v in (stale_after_s, prediction_limit_s)
-        ) or prediction_limit_s > min(stale_after_s, 60.0):
+    def __init__(
+        self, *, capacity: int = 120, stale_after_s: float = 10.0, prediction_limit_s: float = 3.0
+    ) -> None:
+        if (
+            capacity < 2
+            or not all(math.isfinite(v) and v >= 0 for v in (stale_after_s, prediction_limit_s))
+            or prediction_limit_s > min(stale_after_s, 60.0)
+        ):
             raise ValueError("Invalid tracking limits")
         self._history: deque[MotionSample] = deque(maxlen=capacity)
         self._stale_after = stale_after_s
@@ -101,12 +104,19 @@ class ObjectTrack:
                 velocity.z + acceleration.z * dt,
             )
         predicted = replace(
-            sample, position=point, timestamp_s=sample.timestamp_s + dt,
-            velocity_m_s=velocity_next, position_provenance=Provenance.PREDICTED,
+            sample,
+            position=point,
+            timestamp_s=sample.timestamp_s + dt,
+            velocity_m_s=velocity_next,
+            position_provenance=Provenance.PREDICTED,
             position_stddev_m=None,
             orientation=(
-                integrate_orientation(sample.orientation, sample.angular_velocity_rad_s, dt,
-                                      sample.angular_acceleration_rad_s2)
+                integrate_orientation(
+                    sample.orientation,
+                    sample.angular_velocity_rad_s,
+                    dt,
+                    sample.angular_acceleration_rad_s2,
+                )
                 if sample.orientation is not None and sample.angular_velocity_rad_s is not None
                 else sample.orientation
             ),
@@ -138,7 +148,8 @@ class ObjectTracker:
     def estimates(self, now_s: float) -> tuple[TrackEstimate, ...]:
         """Return estimates for all retained tracks."""
         return tuple(
-            estimate for track in self._tracks.values()
+            estimate
+            for track in self._tracks.values()
             if (estimate := track.estimate(now_s)) is not None
         )
 
@@ -147,7 +158,8 @@ class ObjectTracker:
         if not math.isfinite(now_s) or not math.isfinite(max_age_s) or max_age_s < 0:
             raise ValueError("Invalid expiration time")
         keys = [
-            key for key, track in self._tracks.items()
+            key
+            for key, track in self._tracks.items()
             if now_s - track.history[-1].timestamp_s > max_age_s
         ]
         for key in keys:

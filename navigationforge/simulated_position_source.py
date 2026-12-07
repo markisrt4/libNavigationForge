@@ -10,8 +10,9 @@ import threading
 
 from navigationforge.navigation_state import PositionState
 from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
-from navigationforge.route_simulation_if import RouteSimulationIf
 from navigationforge.route_geometry import RouteGeometry
+from navigationforge.route_simulation_if import RouteSimulationIf
+
 
 class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
     """Publish deterministic geographic position updates without a receiver."""
@@ -135,6 +136,8 @@ class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
                 progress_m + self._route_speed_mps * self._period_s,
             )
             return (
-                math.degrees(point.latitude_rad), math.degrees(point.longitude_rad),
-                speed_mps, math.degrees(course),
+                math.degrees(point.latitude_rad),
+                math.degrees(point.longitude_rad),
+                speed_mps,
+                math.degrees(course),
             )

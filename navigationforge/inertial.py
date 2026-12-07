@@ -67,17 +67,23 @@ def remove_gravity(acceleration: Vector3, pitch_deg: float, roll_deg: float) -> 
     """Remove estimated gravity using the original ORC tilt convention."""
     pitch, roll = math.radians(pitch_deg), math.radians(roll_deg)
     g = STANDARD_GRAVITY_MPS2
-    return subtract(acceleration, Vector3(
-        -g * math.sin(pitch), g * math.sin(roll) * math.cos(pitch),
-        g * math.cos(roll) * math.cos(pitch),
-    ))
+    return subtract(
+        acceleration,
+        Vector3(
+            -g * math.sin(pitch),
+            g * math.sin(roll) * math.cos(pitch),
+            g * math.cos(roll) * math.cos(pitch),
+        ),
+    )
 
 
 class InertialEstimator:
     """Estimate navigation state without owning sensors, clocks or threads."""
 
     def __init__(self, estimator: OrientationEstimatorIf | None = None) -> None:
-        self._estimator = estimator if estimator is not None else ComplementaryOrientationEstimator()
+        self._estimator = (
+            estimator if estimator is not None else ComplementaryOrientationEstimator()
+        )
         self._calibration: MotionCalibration | None = None
 
     def start(self, sample: InertialSample, calibration: MotionCalibration | None = None) -> None:
@@ -94,8 +100,13 @@ class InertialEstimator:
         self._estimator.reset_heading(heading_deg)
 
     def update(
-        self, sample: InertialSample, elapsed_s: float, timestamp: datetime,
-        *, position: PositionState | None = None, ground_motion: GroundMotionState | None = None,
+        self,
+        sample: InertialSample,
+        elapsed_s: float,
+        timestamp: datetime,
+        *,
+        position: PositionState | None = None,
+        ground_motion: GroundMotionState | None = None,
     ) -> NavigationState:
         """Compute one navigation solution from caller-supplied measurements."""
         if not math.isfinite(elapsed_s) or elapsed_s < 0:
@@ -105,8 +116,13 @@ class InertialEstimator:
             corrected.acceleration_mps2, corrected.angular_velocity_rad_s, elapsed_s
         )
         return NavigationState(
-            timestamp, attitude.heading_deg, attitude.pitch_deg, attitude.roll_deg,
+            timestamp,
+            attitude.heading_deg,
+            attitude.pitch_deg,
+            attitude.roll_deg,
             sample.acceleration_mps2,
             remove_gravity(corrected.acceleration_mps2, attitude.pitch_deg, attitude.roll_deg),
-            corrected.angular_velocity_rad_s, position, ground_motion,
+            corrected.angular_velocity_rad_s,
+            position,
+            ground_motion,
         )

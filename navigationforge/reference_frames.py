@@ -64,11 +64,10 @@ def ecef_to_geodetic(vector: Vector3) -> GeoPoint:
     if math.hypot(p, z) < b / 2:
         raise ValueError("ECEF point is too close to Earth's center")
     if p < 1e-8:
-        return GeoPoint(math.copysign(math.pi / 2, z), 0, abs(z) - b,
-                        AltitudeReference.ELLIPSOID)
+        return GeoPoint(math.copysign(math.pi / 2, z), 0, abs(z) - b, AltitudeReference.ELLIPSOID)
     lat = math.atan2(z, p * (1 - WGS84_E2))
     for _ in range(20):
-        n = WGS84_A_M / math.sqrt(1 - WGS84_E2 * math.sin(lat)**2)
+        n = WGS84_A_M / math.sqrt(1 - WGS84_E2 * math.sin(lat) ** 2)
         next_lat = math.atan2(z + WGS84_E2 * n * math.sin(lat), p)
         if abs(next_lat - lat) < 1e-13:
             lat = next_lat
@@ -76,15 +75,21 @@ def ecef_to_geodetic(vector: Vector3) -> GeoPoint:
         lat = next_lat
     else:
         raise ValueError("Geodetic conversion did not converge")
-    h = p * math.cos(lat) + z * math.sin(lat) - WGS84_A_M * math.sqrt(
-        1 - WGS84_E2 * math.sin(lat)**2
+    h = (
+        p * math.cos(lat)
+        + z * math.sin(lat)
+        - WGS84_A_M * math.sqrt(1 - WGS84_E2 * math.sin(lat) ** 2)
     )
     return GeoPoint(lat, math.atan2(y, x), h, AltitudeReference.ELLIPSOID)
 
 
 def transform_vector(
-    vector: Vector3, source: ReferenceFrame, target: ReferenceFrame,
-    origin: GeoPoint, *, orientation: Quaternion | None = None,
+    vector: Vector3,
+    source: ReferenceFrame,
+    target: ReferenceFrame,
+    origin: GeoPoint,
+    *,
+    orientation: Quaternion | None = None,
     orientation_frame: ReferenceFrame = ReferenceFrame.NED,
 ) -> Vector3:
     """Rotate vectors between Earth-fixed, local and body axes at one origin."""
@@ -95,21 +100,21 @@ def transform_vector(
     if source == ReferenceFrame.BODY:
         if orientation is None:
             raise ValueError("Body orientation is required")
-        vector = Vector3(*orientation.rotate(vector.x,vector.y,vector.z))
+        vector = Vector3(*orientation.rotate(vector.x, vector.y, vector.z))
         source = orientation_frame
     if target == ReferenceFrame.BODY:
         if orientation is None:
             raise ValueError("Body orientation is required")
-        local = transform_vector(vector,source,orientation_frame,origin)
-        return Vector3(*orientation.conjugate().rotate(local.x,local.y,local.z))
+        local = transform_vector(vector, source, orientation_frame, origin)
+        return Vector3(*orientation.conjugate().rotate(local.x, local.y, local.z))
     if source == target:
         return vector
     if source == ReferenceFrame.ECEF:
-        vector = ecef_vector_to_enu(vector,origin)
+        vector = ecef_vector_to_enu(vector, origin)
     elif source == ReferenceFrame.NED:
         vector = enu_to_ned(vector)
     if target == ReferenceFrame.ECEF:
-        return enu_vector_to_ecef(vector,origin)
+        return enu_vector_to_ecef(vector, origin)
     if target == ReferenceFrame.NED:
         return enu_to_ned(vector)
     return vector

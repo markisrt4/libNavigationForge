@@ -9,9 +9,9 @@ import threading
 
 from navigationforge.navigation_state import PositionState
 from navigationforge.position_source_if import PositionSourceIf, PositionStateCallback
+from navigationforge.route_geometry import RouteGeometry
 from navigationforge.route_simulation_if import RouteSimulationIf
 from navigationforge.simulated_position_source import SimulatedPositionSource
-from navigationforge.route_geometry import RouteGeometry
 
 
 class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):

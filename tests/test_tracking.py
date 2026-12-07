@@ -56,8 +56,14 @@ def test_frame_roundtrip() -> None:
 def test_simulation_and_waypoint() -> None:
     origin = GeoPoint(0, 0, 100)
     samples = constant_course(
-        origin, object_id="aircraft", start_s=100, course_rad=math.pi / 2,
-        speed_m_s=100, climb_m_s=2, interval_s=1, count=3,
+        origin,
+        object_id="aircraft",
+        start_s=100,
+        course_rad=math.pi / 2,
+        speed_m_s=100,
+        climb_m_s=2,
+        interval_s=1,
+        count=3,
     )
     assert len(samples) == 3
     assert samples[-1].position.altitude_m == 104

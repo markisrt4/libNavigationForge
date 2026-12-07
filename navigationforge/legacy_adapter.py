@@ -3,9 +3,9 @@
 import math
 
 from navigationforge.geospatial import GeoPoint
+from navigationforge.gnss import has_usable_position
 from navigationforge.kinematics import MotionSample
 from navigationforge.navigation_state import PositionState
-from navigationforge.gnss import has_usable_position
 
 
 def position_to_motion(position: PositionState, *, object_id: str) -> MotionSample | None:
@@ -21,7 +21,9 @@ def position_to_motion(position: PositionState, *, object_id: str) -> MotionSamp
         altitude = None
     # A horizontal speed/course does not establish a three-dimensional velocity.
     return MotionSample(
-        object_id, position.source, position.received_at.timestamp(),
+        object_id,
+        position.source,
+        position.received_at.timestamp(),
         GeoPoint(math.radians(lat), math.radians(lon), altitude),
     )
 

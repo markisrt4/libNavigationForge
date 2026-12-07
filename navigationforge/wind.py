@@ -18,16 +18,19 @@ def wind_corrected_course(
     course_rad: float, true_airspeed_m_s: float, wind_north_m_s: float, wind_east_m_s: float
 ) -> WindSolution | None:
     """Solve a wind triangle; wind components point toward motion, not from."""
-    if not all(math.isfinite(v) for v in (
-        course_rad,true_airspeed_m_s,wind_north_m_s,wind_east_m_s
-    )) or true_airspeed_m_s <= 0:
+    if (
+        not all(
+            math.isfinite(v) for v in (course_rad, true_airspeed_m_s, wind_north_m_s, wind_east_m_s)
+        )
+        or true_airspeed_m_s <= 0
+    ):
         raise ValueError("Invalid wind triangle")
-    along = wind_north_m_s*math.cos(course_rad)+wind_east_m_s*math.sin(course_rad)
-    cross = -wind_north_m_s*math.sin(course_rad)+wind_east_m_s*math.cos(course_rad)
+    along = wind_north_m_s * math.cos(course_rad) + wind_east_m_s * math.sin(course_rad)
+    cross = -wind_north_m_s * math.sin(course_rad) + wind_east_m_s * math.cos(course_rad)
     if abs(cross) > true_airspeed_m_s:
         return None
-    correction = math.asin(-cross/true_airspeed_m_s)
-    speed = true_airspeed_m_s*math.cos(correction)+along
+    correction = math.asin(-cross / true_airspeed_m_s)
+    speed = true_airspeed_m_s * math.cos(correction) + along
     if speed <= 1e-12:
         return None
-    return WindSolution(wrap_angle(course_rad+correction)%math.tau,speed)
+    return WindSolution(wrap_angle(course_rad + correction) % math.tau, speed)

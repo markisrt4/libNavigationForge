@@ -85,7 +85,7 @@ class Quaternion:
         if abs(sine) >= 1 - 1e-12:
             return 0.0, math.copysign(math.pi / 2, sine), 2 * math.atan2(z, w)
         return (
-            math.atan2(2 * (w * x + y * z), 1 - 2 * (x*x + y*y)),
+            math.atan2(2 * (w * x + y * z), 1 - 2 * (x * x + y * y)),
             math.asin(sine),
-            math.atan2(2 * (w * z + x * y), 1 - 2 * (y*y + z*z)),
+            math.atan2(2 * (w * z + x * y), 1 - 2 * (y * y + z * z)),
         )

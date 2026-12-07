@@ -15,7 +15,11 @@ class RouteGeometry:
     duration_seconds: float
 
     def __post_init__(self) -> None:
-        if len(self.shape) < 2 or not math.isfinite(self.duration_seconds) or self.duration_seconds < 0:
+        if (
+            len(self.shape) < 2
+            or not math.isfinite(self.duration_seconds)
+            or self.duration_seconds < 0
+        ):
             raise ValueError("Invalid route geometry")
         if self.length_m <= 0:
             raise ValueError("Route must have nonzero length")

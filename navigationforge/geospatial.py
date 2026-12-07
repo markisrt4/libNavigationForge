@@ -55,10 +55,9 @@ def initial_bearing_rad(first: GeoPoint, second: GeoPoint) -> float:
     """Return initial true bearing; coincident or antipodal points are undefined."""
     dlon = wrap_angle(second.longitude_rad - first.longitude_rad)
     y = math.sin(dlon) * math.cos(second.latitude_rad)
-    x = (
-        math.cos(first.latitude_rad) * math.sin(second.latitude_rad)
-        - math.sin(first.latitude_rad) * math.cos(second.latitude_rad) * math.cos(dlon)
-    )
+    x = math.cos(first.latitude_rad) * math.sin(second.latitude_rad) - math.sin(
+        first.latitude_rad
+    ) * math.cos(second.latitude_rad) * math.cos(dlon)
     if math.hypot(x, y) < 1e-15:
         raise ValueError("Bearing is undefined")
     return math.atan2(y, x) % math.tau

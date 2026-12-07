@@ -60,6 +60,8 @@ class FlightPlan:
         if not 0 <= leg_index < len(self.waypoints) - 1:
             raise IndexError("Invalid leg index")
         return leg_progress(
-            self.waypoints[leg_index], self.waypoints[leg_index + 1],
-            position, ground_speed_m_s,
+            self.waypoints[leg_index],
+            self.waypoints[leg_index + 1],
+            position,
+            ground_speed_m_s,
         )

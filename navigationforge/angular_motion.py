@@ -7,7 +7,9 @@ from navigationforge.orientation import Quaternion
 
 
 def integrate_orientation(
-    orientation: Quaternion, rate: Vector3, dt_s: float,
+    orientation: Quaternion,
+    rate: Vector3,
+    dt_s: float,
     acceleration: Vector3 | None = None,
 ) -> Quaternion:
     """Integrate body-axis rates using bounded midpoint rotation steps."""
@@ -27,5 +29,5 @@ def integrate_orientation(
         if magnitude:
             half = magnitude * step / 2
             scale = math.sin(half) / magnitude
-            result = result.compose(Quaternion(math.cos(half), x*scale, y*scale, z*scale))
+            result = result.compose(Quaternion(math.cos(half), x * scale, y * scale, z * scale))
     return result
