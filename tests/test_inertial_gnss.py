@@ -34,7 +34,7 @@ def test_calibration_rejects_no_gravity() -> None:
 
 
 def test_gravity_removal() -> None:
-    assert remove_gravity(Vector3(-9.80665, 0, 0), 90, 0).z == pytest.approx(0, abs=1e-12)
+    assert remove_gravity(Vector3(-9.80665, 0, 0), math.pi / 2, 0).z == pytest.approx(0, abs=1e-12)
 
 
 def test_inertial_estimation() -> None:
@@ -42,7 +42,7 @@ def test_inertial_estimation() -> None:
     sample = InertialSample(Vector3(0, 0, 9.80665), Vector3(0, 0, math.pi / 2))
     estimator.start(sample)
     state = estimator.update(sample, 1, datetime.now(timezone.utc))
-    assert state.heading_deg == pytest.approx(90)
+    assert state.heading_rad == pytest.approx(math.pi / 2)
     assert state.linear_acceleration_mps2 == Vector3(0, 0, 0)
     estimator.stop()
 
