@@ -32,3 +32,17 @@ Not intended for certified or safety-critical flight guidance.
 Historical interpolation uses spherical great-circle position and shortest-arc quaternion interpolation. Antipodal interpolation is undefined and rejected. Altitude is interpolated only when both references agree. Prediction uses local constant acceleration for at most three seconds by default; stale samples are returned with explicit freshness metadata. Predicted orientation is absent rather than presented as a fresh measurement. Position uncertainty is optional scalar standard deviation; full covariance propagation is not implemented.
 
 Aviation estimates assume ground track approximates heading, flight-path angle approximates pitch, and coordinated turns approximate bank. These assumptions do not account for wind, angle of attack or sideslip. Flight-plan leg progress is spherical and ETA assumes constant ground speed directly toward the waypoint.
+
+
+## ORC compatibility extraction
+
+The complementary filter, legacy degree-based state contracts, position source
+interfaces and playback arbitration originate in OpenRoadCode. The generic
+route geometry uses radians and meters; adapters must convert legacy degrees
+explicitly. Inertial estimation accepts samples and caller-provided timestamps,
+without owning receiver connections, clocks, retry policies or hardware.
+Stationary calibration retains the original gravity-magnitude assumption and
+cannot identify arbitrary three-axis accelerometer biases from one static pose.
+GNSS normalization accepts structural reports without a gpsd dependency.
+Legacy position conversion deliberately does not invent vertical velocity or an
+altitude datum. Original ORC implementations remain until integration validation.
