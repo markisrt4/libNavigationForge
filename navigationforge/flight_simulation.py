@@ -55,10 +55,45 @@ def simulate_turn(
                 angular_velocity_rad_s=Vector3(*attitude.conjugate().rotate(0, 0, turn_rad_s)),
             )
         )
-        mid = course + turn_rad_s * interval_s / 2
-        half = turn_rad_s * interval_s / 2
-        chord = speed_m_s * interval_s * (math.sin(half) / half if half else 1)
-        point = destination(point, mid if chord >= 0 else mid + math.pi, abs(chord))
-        if point.altitude_m is not None:
-            point = replace(point, altitude_m=point.altitude_m + climb_m_s * interval_s)
+        if index + 1 < count:
+            point = advance_turn(
+                point,
+                course_rad=course,
+                speed_m_s=speed_m_s,
+                climb_m_s=climb_m_s,
+                turn_rad_s=turn_rad_s,
+                elapsed_s=interval_s,
+            )
     return tuple(samples)
+
+
+def advance_turn(
+    point: GeoPoint,
+    *,
+    course_rad: float,
+    speed_m_s: float,
+    climb_m_s: float,
+    turn_rad_s: float,
+    elapsed_s: float,
+) -> GeoPoint:
+    """Advance a coordinated turn by a caller-controlled interval in SI units."""
+    if (
+        not all(
+            math.isfinite(value)
+            for value in (course_rad, speed_m_s, climb_m_s, turn_rad_s, elapsed_s)
+        )
+        or speed_m_s <= 0
+        or elapsed_s < 0
+    ):
+        raise ValueError("Invalid turn parameters")
+    if elapsed_s == 0:
+        return point
+    half = turn_rad_s * elapsed_s / 2
+    chord = speed_m_s * elapsed_s * (math.sin(half) / half if half else 1)
+    bearing = course_rad + half
+    if chord < 0:
+        bearing += math.pi
+    result = destination(point, bearing, abs(chord))
+    if result.altitude_m is not None:
+        result = replace(result, altitude_m=result.altitude_m + climb_m_s * elapsed_s)
+    return result

@@ -5,7 +5,7 @@ import math
 import pytest
 
 from navigationforge.angular_motion import integrate_orientation
-from navigationforge.flight_simulation import simulate_turn
+from navigationforge.flight_simulation import advance_turn, simulate_turn
 from navigationforge.geospatial import GeoPoint
 from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame, Vector3
 from navigationforge.orientation import Quaternion
@@ -82,3 +82,13 @@ def test_predicted_attitude() -> None:
     assert estimate is not None and estimate.sample.orientation is not None
     assert estimate.sample.orientation.to_euler()[2] == pytest.approx(1)
     assert estimate.sample.orientation_provenance == Provenance.PREDICTED
+
+
+def test_interactive_turn_matches_prescribed_track() -> None:
+    origin = GeoPoint(0.4, 0.5, 300.0)
+    motion = dict(course_rad=0.2, speed_m_s=55.0, climb_m_s=4.0, turn_rad_s=0.1)
+    samples = simulate_turn(origin, object_id="sim", start_s=0, interval_s=0.25, count=2, **motion)
+    assert advance_turn(origin, elapsed_s=0, **motion) is origin
+    assert advance_turn(origin, elapsed_s=0.25, **motion) == samples[1].position
+    with pytest.raises(ValueError):
+        advance_turn(origin, elapsed_s=-1, **motion)
