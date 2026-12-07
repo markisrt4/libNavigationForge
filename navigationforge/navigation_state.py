@@ -14,13 +14,13 @@ class PositionState:
     """Represent the latest normalized geographic position report."""
 
     received_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    latitude_deg: float | None = None
-    longitude_deg: float | None = None
+    latitude_rad: float | None = None
+    longitude_rad: float | None = None
     altitude_m: float | None = None
     # Transitional in-process compatibility. Public position messages omit
     # motion; new callers should use GroundMotionState instead.
     speed_mps: float | None = None
-    course_deg: float | None = None
+    course_rad: float | None = None
     fix_mode: int | None = None
     satellites_visible: int | None = None
     satellites_used: int | None = None
@@ -40,9 +40,9 @@ class GroundMotionState:
 
     received_at: datetime = field(default_factory=datetime.now)
     speed_mps: float | None = None
-    course_deg: float | None = None
+    course_rad: float | None = None
     speed_accuracy_mps: float | None = None
-    course_accuracy_deg: float | None = None
+    course_accuracy_rad: float | None = None
     source: str = "unknown"
 
 
