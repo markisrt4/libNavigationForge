@@ -63,9 +63,9 @@ def correct_motion(sample: InertialSample, calibration: MotionCalibration | None
     )
 
 
-def remove_gravity(acceleration: Vector3, pitch_deg: float, roll_deg: float) -> Vector3:
+def remove_gravity(acceleration: Vector3, pitch_rad: float, roll_rad: float) -> Vector3:
     """Remove estimated gravity using the original ORC tilt convention."""
-    pitch, roll = math.radians(pitch_deg), math.radians(roll_deg)
+    pitch, roll = pitch_rad, roll_rad
     g = STANDARD_GRAVITY_MPS2
     return subtract(
         acceleration,
@@ -95,9 +95,9 @@ class InertialEstimator:
         """Stop the underlying orientation estimator."""
         self._estimator.stop()
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
         """Reset the relative heading reference."""
-        self._estimator.reset_heading(heading_deg)
+        self._estimator.reset_heading(heading_rad)
 
     def update(
         self,
@@ -117,11 +117,11 @@ class InertialEstimator:
         )
         return NavigationState(
             timestamp,
-            attitude.heading_deg,
-            attitude.pitch_deg,
-            attitude.roll_deg,
+            attitude.heading_rad,
+            attitude.pitch_rad,
+            attitude.roll_rad,
             sample.acceleration_mps2,
-            remove_gravity(corrected.acceleration_mps2, attitude.pitch_deg, attitude.roll_deg),
+            remove_gravity(corrected.acceleration_mps2, attitude.pitch_rad, attitude.roll_rad),
             corrected.angular_velocity_rad_s,
             position,
             ground_motion,
