@@ -53,3 +53,29 @@ def enu_vector_to_ecef(vector: Vector3, origin: GeoPoint) -> Vector3:
 def enu_to_ned(vector: Vector3) -> Vector3:
     """Convert ENU to NED or NED to ENU."""
     return Vector3(vector.y, vector.x, -vector.z)
+
+
+def ecef_to_geodetic(vector: Vector3) -> GeoPoint:
+    """Convert terrestrial ECEF meters to WGS84 ellipsoidal coordinates."""
+    x, y, z = vector.x, vector.y, vector.z
+    p = math.hypot(x, y)
+    b = WGS84_A_M * math.sqrt(1 - WGS84_E2)
+    if math.hypot(p, z) < b / 2:
+        raise ValueError("ECEF point is too close to Earth's center")
+    if p < 1e-8:
+        return GeoPoint(math.copysign(math.pi / 2, z), 0, abs(z) - b,
+                        AltitudeReference.ELLIPSOID)
+    lat = math.atan2(z, p * (1 - WGS84_E2))
+    for _ in range(20):
+        n = WGS84_A_M / math.sqrt(1 - WGS84_E2 * math.sin(lat)**2)
+        next_lat = math.atan2(z + WGS84_E2 * n * math.sin(lat), p)
+        if abs(next_lat - lat) < 1e-13:
+            lat = next_lat
+            break
+        lat = next_lat
+    else:
+        raise ValueError("Geodetic conversion did not converge")
+    h = p * math.cos(lat) + z * math.sin(lat) - WGS84_A_M * math.sqrt(
+        1 - WGS84_E2 * math.sin(lat)**2
+    )
+    return GeoPoint(lat, math.atan2(y, x), h, AltitudeReference.ELLIPSOID)
