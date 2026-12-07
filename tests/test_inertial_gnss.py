@@ -60,14 +60,15 @@ def test_gnss_conversion() -> None:
     )
     state = normalize_report(report, source="gpsd", received_at=datetime.now(timezone.utc))
     assert has_usable_position(state)
+    assert state.course_rad == pytest.approx(math.pi / 2)
     motion = position_to_motion(state, object_id="vehicle")
     assert motion is not None
     assert motion.position.latitude_rad == pytest.approx(math.radians(42))
     assert motion.velocity_m_s is None
-    assert horizontal_velocity(10, 90) == pytest.approx((0, 10))
+    assert horizontal_velocity(10, math.pi / 2) == pytest.approx((0, 10))
 
 
-@pytest.mark.parametrize("latitude", [None, 91, float("nan")])
+@pytest.mark.parametrize("latitude", [None, math.radians(91), float("nan")])
 def test_invalid_position(latitude: float | None) -> None:
-    state = PositionState(latitude_deg=latitude, longitude_deg=0, fix_mode=3)
+    state = PositionState(latitude_rad=latitude, longitude_rad=0, fix_mode=3)
     assert position_to_motion(state, object_id="vehicle") is None
