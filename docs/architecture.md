@@ -115,3 +115,8 @@ route geometry to longitude/latitude degrees at the GeoJSON boundary.
 `RouteTiming` estimates elapsed and remaining time in seconds from route
 progress, preferring contiguous maneuver durations and falling back to
 distance-proportional timing.
+
+`ValhallaRouteCodec` converts REST payloads at the provider boundary and can
+be used with a caller-owned HTTP transport. `GeographicBounds.local` provides
+a nonwrapping SI rectangle for nearby queries. Split queries at the antimeridian
+when the caller needs coverage on both sides of it.
