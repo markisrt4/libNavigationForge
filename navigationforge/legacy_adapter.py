@@ -12,7 +12,7 @@ def position_to_motion(position: PositionState, *, object_id: str) -> MotionSamp
     """Convert a fresh fix; leave altitude datum and vertical velocity unknown."""
     if not has_usable_position(position):
         return None
-    lat, lon = position.latitude_deg, position.longitude_deg
+    lat, lon = position.latitude_rad, position.longitude_rad
     assert lat is not None and lon is not None
     if position.received_at.utcoffset() is None:
         raise ValueError("Position timestamp must be timezone-aware")
@@ -24,13 +24,13 @@ def position_to_motion(position: PositionState, *, object_id: str) -> MotionSamp
         object_id,
         position.source,
         position.received_at.timestamp(),
-        GeoPoint(math.radians(lat), math.radians(lon), altitude),
+        GeoPoint(lat, lon, altitude),
     )
 
 
-def horizontal_velocity(speed_mps: float, course_deg: float) -> tuple[float, float]:
+def horizontal_velocity(speed_mps: float, course_rad: float) -> tuple[float, float]:
     """Return north/east components without inventing a vertical measurement."""
-    if not math.isfinite(speed_mps) or speed_mps < 0 or not math.isfinite(course_deg):
+    if not math.isfinite(speed_mps) or speed_mps < 0 or not math.isfinite(course_rad):
         raise ValueError("Invalid horizontal motion")
-    course = math.radians(course_deg)
+    course = course_rad
     return speed_mps * math.cos(course), speed_mps * math.sin(course)
