@@ -3,7 +3,8 @@
 import math
 
 from navigationforge.geospatial import AltitudeReference, GeoPoint
-from navigationforge.kinematics import Vector3
+from navigationforge.kinematics import ReferenceFrame, Vector3
+from navigationforge.orientation import Quaternion
 
 WGS84_A_M = 6378137.0
 WGS84_E2 = 6.6943799901413165e-3
@@ -79,3 +80,36 @@ def ecef_to_geodetic(vector: Vector3) -> GeoPoint:
         1 - WGS84_E2 * math.sin(lat)**2
     )
     return GeoPoint(lat, math.atan2(y, x), h, AltitudeReference.ELLIPSOID)
+
+
+def transform_vector(
+    vector: Vector3, source: ReferenceFrame, target: ReferenceFrame,
+    origin: GeoPoint, *, orientation: Quaternion | None = None,
+    orientation_frame: ReferenceFrame = ReferenceFrame.NED,
+) -> Vector3:
+    """Rotate vectors between Earth-fixed, local and body axes at one origin."""
+    if source == target:
+        return vector
+    if orientation_frame == ReferenceFrame.BODY:
+        raise ValueError("Invalid orientation frame")
+    if source == ReferenceFrame.BODY:
+        if orientation is None:
+            raise ValueError("Body orientation is required")
+        vector = Vector3(*orientation.rotate(vector.x,vector.y,vector.z))
+        source = orientation_frame
+    if target == ReferenceFrame.BODY:
+        if orientation is None:
+            raise ValueError("Body orientation is required")
+        local = transform_vector(vector,source,orientation_frame,origin)
+        return Vector3(*orientation.conjugate().rotate(local.x,local.y,local.z))
+    if source == target:
+        return vector
+    if source == ReferenceFrame.ECEF:
+        vector = ecef_vector_to_enu(vector,origin)
+    elif source == ReferenceFrame.NED:
+        vector = enu_to_ned(vector)
+    if target == ReferenceFrame.ECEF:
+        return enu_vector_to_ecef(vector,origin)
+    if target == ReferenceFrame.NED:
+        return enu_to_ned(vector)
+    return vector
