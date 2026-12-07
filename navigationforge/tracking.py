@@ -5,7 +5,8 @@ from collections import deque
 from dataclasses import dataclass, replace
 
 from navigationforge.geospatial import destination
-from navigationforge.kinematics import MotionSample, ReferenceFrame
+from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame, Vector3
+from navigationforge.interpolation import interpolate_samples
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +48,18 @@ class ObjectTrack:
         self._history.append(sample)
         return True
 
+    def sample_at(self, timestamp_s: float) -> MotionSample | None:
+        """Interpolate retained history without extrapolating."""
+        if not math.isfinite(timestamp_s):
+            raise ValueError("Invalid query time")
+        for sample in self._history:
+            if sample.timestamp_s == timestamp_s:
+                return sample
+        for first, second in zip(self.history, self.history[1:], strict=False):
+            if first.timestamp_s < timestamp_s < second.timestamp_s:
+                return interpolate_samples(first, second, timestamp_s)
+        return None
+
     def estimate(self, now_s: float) -> TrackEstimate | None:
         """Predict local constant velocity for a bounded duration."""
         if not math.isfinite(now_s):
@@ -68,10 +81,30 @@ class ObjectTrack:
             north, east, up = velocity.y, velocity.x, velocity.z
         else:
             return TrackEstimate(sample, age, False, stale)
-        point = destination(sample.position, math.atan2(east, north), math.hypot(north, east) * dt)
+        acceleration = sample.acceleration_m_s2
+        an = ae = au = 0.0
+        if acceleration is not None:
+            if sample.frame == ReferenceFrame.NED:
+                an, ae, au = acceleration.x, acceleration.y, -acceleration.z
+            else:
+                an, ae, au = acceleration.y, acceleration.x, acceleration.z
+        dn, de = north * dt + an * dt**2 / 2, east * dt + ae * dt**2 / 2
+        point = destination(sample.position, math.atan2(de, dn), math.hypot(dn, de))
         if point.altitude_m is not None:
-            point = replace(point, altitude_m=point.altitude_m + up * dt)
-        predicted = replace(sample, position=point, timestamp_s=sample.timestamp_s + dt)
+            point = replace(point, altitude_m=point.altitude_m + up * dt + au * dt**2 / 2)
+        velocity_next = velocity
+        if acceleration is not None:
+            velocity_next = Vector3(
+                velocity.x + acceleration.x * dt,
+                velocity.y + acceleration.y * dt,
+                velocity.z + acceleration.z * dt,
+            )
+        predicted = replace(
+            sample, position=point, timestamp_s=sample.timestamp_s + dt,
+            velocity_m_s=velocity_next, position_provenance=Provenance.PREDICTED,
+            position_stddev_m=None,
+            orientation=None, orientation_provenance=None,
+        )
         return TrackEstimate(predicted, age, True, False)
 
 
@@ -99,6 +132,18 @@ class ObjectTracker:
             estimate for track in self._tracks.values()
             if (estimate := track.estimate(now_s)) is not None
         )
+
+    def expire(self, now_s: float, *, max_age_s: float = 60.0) -> int:
+        """Remove tracks whose latest observation exceeds the retention age."""
+        if not math.isfinite(now_s) or not math.isfinite(max_age_s) or max_age_s < 0:
+            raise ValueError("Invalid expiration time")
+        keys = [
+            key for key, track in self._tracks.items()
+            if now_s - track.history[-1].timestamp_s > max_age_s
+        ]
+        for key in keys:
+            del self._tracks[key]
+        return len(keys)
 
     def remove(self, source_id: str, object_id: str) -> None:
         """Remove an object/source track."""
