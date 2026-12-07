@@ -2,6 +2,10 @@
 
 import math
 
+from dataclasses import replace
+
+from navigationforge.geospatial import wrap_angle
+from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame
 from navigationforge.orientation import Quaternion
 
 
@@ -20,3 +24,32 @@ def estimate_attitude(
     pitch = math.atan2(climb_rate_m_s, ground_speed_m_s)
     roll = math.atan2(ground_speed_m_s * turn_rate_rad_s, 9.80665)
     return Quaternion.from_euler(roll, pitch, track_rad)
+
+
+def estimate_from_samples(previous: MotionSample, current: MotionSample) -> MotionSample:
+    """Fill missing attitude from consecutive local ground-velocity observations."""
+    if (previous.object_id, previous.source_id) != (current.object_id, current.source_id):
+        raise ValueError("Sample identity mismatch")
+    dt = current.timestamp_s - previous.timestamp_s
+    if dt <= 0:
+        raise ValueError("Samples must be chronological")
+    if current.orientation is not None:
+        return current
+    a, b = previous.velocity_m_s, current.velocity_m_s
+    if a is None or b is None or previous.frame != current.frame:
+        return current
+    if current.frame == ReferenceFrame.NED:
+        an, ae, bn, be, climb = a.x, a.y, b.x, b.y, -b.z
+    elif current.frame == ReferenceFrame.ENU:
+        an, ae, bn, be, climb = a.y, a.x, b.y, b.x, b.z
+    else:
+        return current
+    speed = math.hypot(bn, be)
+    if speed < 1 or math.hypot(an, ae) < 1:
+        return current
+    track = math.atan2(be, bn)
+    turn = wrap_angle(track - math.atan2(ae, an)) / dt
+    return replace(
+        current, orientation=estimate_attitude(speed, climb, track, turn),
+        orientation_frame=ReferenceFrame.NED, orientation_provenance=Provenance.ESTIMATED,
+    )
