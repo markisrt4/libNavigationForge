@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "libNavigationForge"
+version = "0.1.0"
+description = "Source-independent navigation and motion estimation"
+requires-python = ">=3.12"
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest", "ruff", "mypy"]
+
+[tool.setuptools.packages.find]
+include = ["navigationforge*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E9", "F", "B", "I"]
+
+[tool.mypy]
+strict = true
+files = ["navigationforge"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
