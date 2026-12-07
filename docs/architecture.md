@@ -23,7 +23,8 @@ session lifecycle, renderer adapters, and user-selectable display units.
 
 ## Release scope
 
-0.1.0 targets generic tracking, bounded prediction, aviation estimation and
+0.2.0 adds the shared SI route contracts, projection, and ground simulation.
+The library also supports generic tracking, bounded prediction, aviation estimation and
 direct-to navigation. This initial foundation is not the complete release.
 Not intended for certified or safety-critical flight guidance.
 
