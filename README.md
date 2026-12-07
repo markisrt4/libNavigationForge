@@ -29,3 +29,6 @@ python -m pip wheel --no-deps . -w dist/
 
 Publish only the library wheel, source distribution and checksums. Do not
 publish quality-tool wheels or virtual environments.
+
+See [architecture](docs/architecture.md#camera-and-provider-integration) for
+the tracked-object session, geographic camera API, and routing provider contracts.

@@ -68,3 +68,50 @@ a wall clock. Playback clients supply their own elapsed or monotonic time.
 Routing-provider requests, application guidance decisions, messaging,
 and renderer commands are owned by application code. The library has
 no application or provider dependency.
+
+## Camera and provider integration
+
+```mermaid
+flowchart LR
+    source[Application telemetry adapter] --> track[TrackedObjectSession]
+    track --> pose[Camera pose geometry]
+    pose --> renderer[Application renderer adapter]
+    provider[Routing provider] --> route[RouteResult]
+    route --> guidance[RouteGuidanceController]
+```
+
+Arrows show the flow of normalized observations, camera poses, or route results.
+The application owns the source, clock, selection UI, rendering, and provider
+configuration. Forge owns the SI geometry and can run without those adapters.
+
+`TrackedObjectSession` holds a single selected source/object pair, rejects late
+observations, and returns no pose for absent, stale, or future telemetry. Provide
+timestamps on the same seconds timebase as the estimate query. Aircraft consumers
+can inject `navigationforge.aviation.estimate_from_samples` to estimate missing
+attitude from consecutive velocity observations.
+
+Geographic camera positions carry their original altitude reference. Vertical
+offsets require a known altitude value. Convert to ellipsoidal height before
+passing a pose to an ellipsoid-based renderer. Offsets use meters and all angles
+use radians. `CameraPose.orientation` maps camera forward/right/down into local
+north/east/down. Heading is clockwise from true north, pitch is positive upward,
+and roll is positive right wing down.
+
+```python
+from navigationforge.camera import chase_pose
+from navigationforge.geospatial import AltitudeReference, GeoPoint
+
+position = GeoPoint(0.6, -1.4, 1500, AltitudeReference.ELLIPSOID)
+camera = chase_pose(position, course_rad=0.7, range_m=180, elevation_rad=0.22)
+```
+
+Use `cockpit_pose` for body-relative placement and free-look rotations,
+`orbit_pose` for target-relative azimuth and elevation, and
+`CameraPose.smooth` for time-based position and orientation blending.
+`GeocoderIf` and `RouteProvider` define provider contracts.
+`RouteGuidanceController` advances progress and maneuvers, computes remaining
+distance, and applies route deviation hysteresis. `route_to_geojson` converts
+route geometry to longitude/latitude degrees at the GeoJSON boundary.
+`RouteTiming` estimates elapsed and remaining time in seconds from route
+progress, preferring contiguous maneuver durations and falling back to
+distance-proportional timing.
