@@ -34,3 +34,35 @@ class Quaternion:
             cr * sp * cy + sr * cp * sy,
             cr * cp * sy - sr * sp * cy,
         )
+
+    def conjugate(self) -> Quaternion:
+        """Return the inverse rotation."""
+        return Quaternion(self.w, -self.x, -self.y, -self.z)
+
+    def compose(self, other: Quaternion) -> Quaternion:
+        """Apply other, then this rotation."""
+        a, b, c, d = self.w, self.x, self.y, self.z
+        e, f, g, h = other.w, other.x, other.y, other.z
+        return Quaternion(
+            a * e - b * f - c * g - d * h,
+            a * f + b * e + c * h - d * g,
+            a * g - b * h + c * e + d * f,
+            a * h + b * g - c * f + d * e,
+        )
+
+    def slerp(self, other: Quaternion, fraction: float) -> Quaternion:
+        """Interpolate along the shortest rotation arc."""
+        if not 0 <= fraction <= 1:
+            raise ValueError("Fraction must be between zero and one")
+        a = (self.w, self.x, self.y, self.z)
+        b = (other.w, other.x, other.y, other.z)
+        dot = sum(x * y for x, y in zip(a, b, strict=True))
+        if dot < 0:
+            b = (-b[0], -b[1], -b[2], -b[3])
+            dot = -dot
+        if dot > 0.9995:
+            return Quaternion(*(x + fraction * (y - x) for x, y in zip(a, b, strict=True)))
+        angle = math.acos(min(1.0, dot))
+        left = math.sin((1 - fraction) * angle) / math.sin(angle)
+        right = math.sin(fraction * angle) / math.sin(angle)
+        return Quaternion(*(left * x + right * y for x, y in zip(a, b, strict=True)))
