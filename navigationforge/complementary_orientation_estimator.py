@@ -68,16 +68,16 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
         ) % math.tau
 
         return Orientation(
-            heading_deg=math.degrees(self._heading_rad),
-            pitch_deg=math.degrees(self._pitch_rad),
-            roll_deg=math.degrees(self._roll_rad),
+            heading_rad=self._heading_rad,
+            pitch_rad=self._pitch_rad,
+            roll_rad=self._roll_rad,
         )
 
-    def reset_heading(self, heading_deg: float = 0.0) -> None:
-        if not math.isfinite(heading_deg):
-            raise ValueError("heading_deg must be finite")
+    def reset_heading(self, heading_rad: float = 0.0) -> None:
+        if not math.isfinite(heading_rad):
+            raise ValueError("heading_rad must be finite")
 
-        self._heading_rad = math.radians(heading_deg) % math.tau
+        self._heading_rad = heading_rad % math.tau
 
     def _filter_weight(self, elapsed_s: float) -> float:
         if elapsed_s <= 0.0:
