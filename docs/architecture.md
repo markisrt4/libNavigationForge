@@ -11,7 +11,7 @@ primitives. OpenRoadCode owns adapters, receiver lifecycle and presentation.
 - Spherical distance and bearing are approximations, not ellipsoidal geodesics.
 - Scalar-first unit quaternions, active Z-Y-X Euler rotation.
 - Motion vectors identify their frame. Orientation is body-to-local NED for
-  aviation estimates. General frame transformations remain future work.
+  aviation estimates. ECEF/ENU/NED vector rotations and bidirectional terrestrial WGS84 conversion are implemented. Body vector rotation uses quaternions; full frame composition remains future work.
 - Missing measurements remain absent. Estimated attitude is not measured attitude.
 
 ## Migration
@@ -26,3 +26,9 @@ incrementally with their tests. Leave MapLibre, Cesium and service composition i
 0.1.0 targets generic tracking, bounded prediction, aviation estimation and
 direct-to navigation. This initial foundation is not the complete release.
 Not intended for certified or safety-critical flight guidance.
+
+## Tracking semantics
+
+Historical interpolation uses spherical great-circle position and shortest-arc quaternion interpolation. Antipodal interpolation is undefined and rejected. Altitude is interpolated only when both references agree. Prediction uses local constant acceleration for at most three seconds by default; stale samples are returned with explicit freshness metadata. Predicted orientation is absent rather than presented as a fresh measurement. Position uncertainty is optional scalar standard deviation; full covariance propagation is not implemented.
+
+Aviation estimates assume ground track approximates heading, flight-path angle approximates pitch, and coordinated turns approximate bank. These assumptions do not account for wind, angle of attack or sideslip. Flight-plan leg progress is spherical and ETA assumes constant ground speed directly toward the waypoint.
