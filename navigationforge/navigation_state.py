@@ -56,9 +56,9 @@ class OrientationState:
     """Represent a normalized orientation report from any orientation source."""
 
     received_at: datetime = field(default_factory=datetime.now)
-    heading_deg: float | None = None
-    pitch_deg: float | None = None
-    roll_deg: float | None = None
+    heading_rad: float | None = None
+    pitch_rad: float | None = None
+    roll_rad: float | None = None
     absolute: bool | None = None
     source: str = "unknown"
 
@@ -68,9 +68,9 @@ class NavigationState:
     """Represent one vehicle navigation solution sample."""
 
     timestamp: datetime
-    heading_deg: float
-    pitch_deg: float
-    roll_deg: float
+    heading_rad: float
+    pitch_rad: float
+    roll_rad: float
     acceleration_mps2: Vector3
     linear_acceleration_mps2: Vector3
     angular_velocity_rad_s: Vector3
