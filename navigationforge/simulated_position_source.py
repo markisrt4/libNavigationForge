@@ -20,21 +20,21 @@ class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
     def __init__(
         self,
         profile: str = "driving",
-        latitude_deg: float = 42.8028,
-        longitude_deg: float = -83.0127,
+        latitude_rad: float = math.radians(42.8028),
+        longitude_rad: float = math.radians(-83.0127),
         speed_mps: float = 13.4,
-        course_deg: float = 180.0,
+        course_rad: float = math.pi,
         update_rate_hz: float = 5.0,
     ) -> None:
         if update_rate_hz <= 0:
             raise ValueError("update_rate_hz must be greater than zero")
         self._profile = profile.strip().lower()
-        self._latitude_deg = latitude_deg
-        self._longitude_deg = longitude_deg
+        self._latitude_rad = latitude_rad
+        self._longitude_rad = longitude_rad
         # Retained temporarily for runtime-config compatibility while simulated
         # ground motion moves to its own source.
         self._speed_mps = speed_mps
-        self._course_deg = course_deg
+        self._course_rad = course_rad
         self._period_s = 1.0 / update_rate_hz
         self._stop_event = threading.Event()
         self._thread: threading.Thread | None = None
@@ -91,29 +91,29 @@ class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
         while not self._stop_event.is_set():
             route_state = self._route_state()
             if route_state is not None:
-                latitude, longitude, speed_mps, course_deg = route_state
+                latitude, longitude, speed_mps, course_rad = route_state
                 source = "route-simulation"
             else:
                 if self._profile == "stationary":
-                    latitude = self._latitude_deg
-                    longitude = self._longitude_deg
+                    latitude = self._latitude_rad
+                    longitude = self._longitude_rad
                 elif self._profile == "driving":
                     phase += 0.04
-                    latitude = self._latitude_deg + 0.002 * math.sin(phase)
-                    longitude = self._longitude_deg + 0.002 * math.cos(phase)
+                    latitude = self._latitude_rad + math.radians(0.002) * math.sin(phase)
+                    longitude = self._longitude_rad + math.radians(0.002) * math.cos(phase)
                 else:
                     raise ValueError(f"unsupported simulated GPS profile: {self._profile}")
                 speed_mps = self._speed_mps + 1.5 * math.sin(phase)
-                course_deg = self._course_deg
+                course_rad = self._course_rad
                 source = "simulation"
 
             callback(
                 PositionState(
-                    latitude_deg=latitude,
-                    longitude_deg=longitude,
+                    latitude_rad=latitude,
+                    longitude_rad=longitude,
                     altitude_m=180.0 + 8.0 * math.sin(phase * 0.5),
                     speed_mps=speed_mps,
-                    course_deg=course_deg,
+                    course_rad=course_rad,
                     fix_mode=3,
                     satellites_visible=12,
                     satellites_used=9,
@@ -136,8 +136,8 @@ class SimulatedPositionSource(PositionSourceIf, RouteSimulationIf):
                 progress_m + self._route_speed_mps * self._period_s,
             )
             return (
-                math.degrees(point.latitude_rad),
-                math.degrees(point.longitude_rad),
+                point.latitude_rad,
+                point.longitude_rad,
                 speed_mps,
-                math.degrees(course),
+                course,
             )
