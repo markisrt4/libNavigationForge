@@ -1,4 +1,4 @@
-"""Generic frame-aware motion contracts."""
+"""! @brief Generic frame-aware motion contracts."""
 
 import math
 from dataclasses import dataclass
@@ -9,7 +9,7 @@ from navigationforge.orientation import Quaternion
 
 
 class ReferenceFrame(Enum):
-    """Coordinate axes for vector components."""
+    """! @brief Coordinate axes for vector components."""
 
     ECEF = "ecef"
     ENU = "enu"
@@ -18,7 +18,7 @@ class ReferenceFrame(Enum):
 
 
 class Provenance(Enum):
-    """Origin of a state estimate."""
+    """! @brief Origin of a state estimate."""
 
     MEASURED = "measured"
     ESTIMATED = "estimated"
@@ -28,20 +28,24 @@ class Provenance(Enum):
 
 @dataclass(frozen=True, slots=True)
 class Vector3:
-    """Finite Cartesian vector."""
+    """! @brief Finite Cartesian vector."""
 
     x: float
     y: float
     z: float
 
     def __post_init__(self) -> None:
+        """! @brief Reject nonfinite Cartesian components.
+
+        @param self Instance whose fields are validated.
+        """
         if not all(math.isfinite(v) for v in (self.x, self.y, self.z)):
             raise ValueError("Vector must be finite")
 
 
 @dataclass(frozen=True, slots=True)
 class MotionSample:
-    """UTC Unix seconds; angular rates and accelerations use body axes."""
+    """! @brief UTC Unix seconds; angular rates and accelerations use body axes."""
 
     object_id: str
     source_id: str
@@ -60,6 +64,10 @@ class MotionSample:
     position_stddev_m: float | None = None
 
     def __post_init__(self) -> None:
+        """! @brief Validate sample identity, timestamp, uncertainty and orientation metadata.
+
+        @param self Instance whose fields are validated.
+        """
         if self.position_stddev_m is not None and (
             not math.isfinite(self.position_stddev_m) or self.position_stddev_m < 0
         ):
