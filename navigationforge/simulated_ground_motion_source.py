@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Simulated ground-motion source for navigation development."""
+"""! @brief Simulated ground-motion source for navigation development."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from navigationforge.navigation_state import GroundMotionState
 
 
 class SimulatedGroundMotionSource(GroundMotionSourceIf):
-    """Publish deterministic speed and course updates without a receiver."""
+    """! @brief Publish deterministic speed and course updates without a receiver."""
 
     def __init__(
         self,
@@ -25,6 +25,14 @@ class SimulatedGroundMotionSource(GroundMotionSourceIf):
         course_rad: float = math.pi,
         update_rate_hz: float = 5.0,
     ) -> None:
+        """! @brief Configure the ground-motion simulation profile and reporting rate.
+
+        @param self Instance receiving the call.
+        @param profile Motion pattern, either driving or stationary.
+        @param speed_mps Baseline driving speed in meters per second.
+        @param course_rad Baseline true course clockwise from north in radians.
+        @param update_rate_hz Positive reporting frequency in hertz.
+        """
         if update_rate_hz <= 0:
             raise ValueError("update_rate_hz must be greater than zero")
         self._profile = profile.strip().lower()
@@ -35,6 +43,11 @@ class SimulatedGroundMotionSource(GroundMotionSourceIf):
         self._thread: threading.Thread | None = None
 
     def start(self, callback: GroundMotionStateCallback) -> None:
+        """! @brief Start a reporting worker if one is not already running.
+
+        @param self Instance receiving the call.
+        @param callback Receiver invoked by the worker for each ground-motion report.
+        """
         if self._thread is not None and self._thread.is_alive():
             return
         self._stop_event.clear()
@@ -47,6 +60,10 @@ class SimulatedGroundMotionSource(GroundMotionSourceIf):
         self._thread.start()
 
     def stop(self) -> None:
+        """! @brief Signal the ground-motion worker to stop and wait up to the shutdown timeout.
+
+        @param self Instance receiving the call.
+        """
         self._stop_event.set()
         thread = self._thread
         if thread is not None and thread.is_alive():

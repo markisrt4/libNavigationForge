@@ -80,6 +80,12 @@ flowchart LR
     route --> guidance[RouteGuidanceController]
 ```
 
+<div class="forge-diagram-legend">
+
+**Diagram legend:** Solid arrows indicate the flow of normalized telemetry, derived camera poses, or routing results between components. Rectangles represent application-owned adapters or library objects, as labeled. The diagram describes data flow, not ownership transfer or network transport.
+
+</div>
+
 Arrows show the flow of normalized observations, camera poses, or route results.
 The application owns the source, clock, selection UI, rendering, and provider
 configuration. Forge owns the SI geometry and can run without those adapters.

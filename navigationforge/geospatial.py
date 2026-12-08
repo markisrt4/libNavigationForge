@@ -1,4 +1,4 @@
-"""Geographic coordinates and spherical navigation calculations."""
+"""! @brief Geographic coordinates and spherical navigation calculations."""
 
 import math
 from dataclasses import dataclass, replace
@@ -9,7 +9,7 @@ EARTH_RADIUS_M = 6_371_008.8
 
 
 class AltitudeReference(Enum):
-    """Reference surface for an altitude measurement."""
+    """! @brief Reference surface for an altitude measurement."""
 
     ELLIPSOID = "ellipsoid"
     MEAN_SEA_LEVEL = "mean_sea_level"
@@ -18,7 +18,11 @@ class AltitudeReference(Enum):
 
 
 def wrap_angle(angle_rad: float) -> float:
-    """Normalize a finite angle to [-pi, pi)."""
+    """! @brief Normalize a finite angle to [-pi, pi).
+
+    @param angle_rad Finite angle in radians.
+    @return Equivalent angle in [-pi, pi).
+    """
     if not math.isfinite(angle_rad):
         raise ValueError("Angle must be finite")
     if -math.pi <= angle_rad < math.pi:
@@ -28,7 +32,7 @@ def wrap_angle(angle_rad: float) -> float:
 
 @dataclass(frozen=True, slots=True)
 class GeoPoint:
-    """WGS84 latitude and longitude in radians, optional altitude in meters."""
+    """! @brief WGS84 latitude and longitude in radians, optional altitude in meters."""
 
     latitude_rad: float
     longitude_rad: float
@@ -36,6 +40,10 @@ class GeoPoint:
     altitude_reference: AltitudeReference = AltitudeReference.UNKNOWN
 
     def __post_init__(self) -> None:
+        """! @brief Validate the initialized instance.
+
+        @param self Geographic point whose coordinates are validated and normalized.
+        """
         if not math.isfinite(self.latitude_rad) or abs(self.latitude_rad) > math.pi / 2:
             raise ValueError("Invalid latitude")
         object.__setattr__(self, "longitude_rad", wrap_angle(self.longitude_rad))
@@ -50,7 +58,15 @@ class GeoPoint:
         altitude_m: float | None = None,
         altitude_reference: AltitudeReference = AltitudeReference.UNKNOWN,
     ) -> "GeoPoint":
-        """Convert a degree-based geographic input at an external boundary."""
+        """! @brief Convert a degree-based geographic input at an external boundary.
+
+        @param cls Geographic point class.
+        @param latitude_deg WGS84 latitude in degrees.
+        @param longitude_deg WGS84 longitude in degrees.
+        @param altitude_m Optional altitude in meters.
+        @param altitude_reference Reference surface of the altitude.
+        @return Geographic point with angular coordinates in radians.
+        """
         if not -180 <= longitude_deg <= 180:
             raise ValueError("Invalid longitude in degrees")
         return cls(
@@ -62,21 +78,34 @@ class GeoPoint:
 
 
 class GeographicCoordinates(Protocol):
-    """Read-only geographic coordinates sufficient for surface calculations."""
+    """! @brief Read-only geographic coordinates sufficient for surface calculations."""
 
     @property
     def latitude_rad(self) -> float:
-        """WGS84 latitude in radians."""
+        """! @brief WGS84 latitude in radians.
+
+        @param self Geographic coordinate provider.
+        @return WGS84 latitude in radians.
+        """
         ...
 
     @property
     def longitude_rad(self) -> float:
-        """WGS84 longitude in radians."""
+        """! @brief WGS84 longitude in radians.
+
+        @param self Geographic coordinate provider.
+        @return WGS84 longitude in radians.
+        """
         ...
 
 
 def distance_m(first: GeographicCoordinates, second: GeographicCoordinates) -> float:
-    """Return spherical surface distance, excluding altitude."""
+    """! @brief Return spherical surface distance, excluding altitude.
+
+    @param first Geographic origin.
+    @param second Geographic destination.
+    @return Spherical surface distance in meters.
+    """
     dlat = second.latitude_rad - first.latitude_rad
     dlon = wrap_angle(second.longitude_rad - first.longitude_rad)
     a = (
@@ -87,7 +116,12 @@ def distance_m(first: GeographicCoordinates, second: GeographicCoordinates) -> f
 
 
 def initial_bearing_rad(first: GeographicCoordinates, second: GeographicCoordinates) -> float:
-    """Return initial true bearing; coincident or antipodal points are undefined."""
+    """! @brief Return initial true bearing; coincident or antipodal points are undefined.
+
+    @param first Geographic origin.
+    @param second Geographic destination.
+    @return Initial true bearing clockwise from north in radians.
+    """
     dlon = wrap_angle(second.longitude_rad - first.longitude_rad)
     y = math.sin(dlon) * math.cos(second.latitude_rad)
     x = math.cos(first.latitude_rad) * math.sin(second.latitude_rad) - math.sin(
@@ -99,7 +133,13 @@ def initial_bearing_rad(first: GeographicCoordinates, second: GeographicCoordina
 
 
 def destination(start: GeoPoint, bearing_rad: float, distance_m: float) -> GeoPoint:
-    """Project a point along a spherical great circle."""
+    """! @brief Project a point along a spherical great circle.
+
+    @param start Geographic origin.
+    @param bearing_rad True bearing clockwise from north in radians.
+    @param distance_m Nonnegative spherical surface distance in meters.
+    @return Projected point retaining the origin altitude and reference.
+    """
     if not math.isfinite(distance_m) or distance_m < 0:
         raise ValueError("Distance must be finite and nonnegative")
     bearing = wrap_angle(bearing_rad)
@@ -115,7 +155,13 @@ def destination(start: GeoPoint, bearing_rad: float, distance_m: float) -> GeoPo
 
 
 def interpolate_position(first: GeoPoint, second: GeoPoint, fraction: float) -> GeoPoint:
-    """Interpolate along the minor arc, with altitude only for matching references."""
+    """! @brief Interpolate along the minor arc, with altitude only for matching references.
+
+    @param first Starting geographic point.
+    @param second Ending geographic point.
+    @param fraction Dimensionless interpolation fraction in [0, 1].
+    @return Minor-arc point with altitude interpolated only for matching references.
+    """
     if not 0 <= fraction <= 1:
         raise ValueError("Interpolation fraction must be in [0, 1]")
     if fraction == 0:

@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Convert route-planning types to GeoJSON."""
+"""! @brief Convert route-planning types to GeoJSON."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ from navigationforge.route_planning import (
 def route_to_geojson(
     route: RouteResult,
 ) -> dict[str, Any]:
-    """Convert a calculated route to a GeoJSON feature.
+    """! @brief Convert a calculated route to a GeoJSON feature.
 
     @param route Route whose decoded shape should become a LineString.
     @return GeoJSON Feature containing the route geometry and summary.

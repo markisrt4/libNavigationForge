@@ -1,4 +1,4 @@
-"""Estimated route traversal time from provider maneuver durations."""
+"""! @brief Estimated route traversal time from provider maneuver durations."""
 
 import math
 from bisect import bisect_left
@@ -8,9 +8,16 @@ from navigationforge.route_planning import RouteManeuver
 
 
 class RouteTiming:
-    """Map path progress in meters to nominal elapsed and remaining seconds."""
+    """! @brief Map path progress in meters to nominal elapsed and remaining seconds."""
 
     def __init__(self, geometry: RouteGeometry, maneuvers: tuple[RouteManeuver, ...]) -> None:
+        """! @brief Build a timing profile, falling back to uniform speed when maneuver timings are
+            unusable.
+
+        @param self Instance receiving the call.
+        @param geometry Path geometry and total nominal duration.
+        @param maneuvers Ordered maneuver intervals and provider durations.
+        """
         self._distances = geometry.cumulative_distances_m
         self._duration_s = geometry.duration_s
         times = self._maneuver_times(maneuvers)
@@ -45,7 +52,12 @@ class RouteTiming:
         return tuple(value * self._duration_s / elapsed_s for value in times)
 
     def elapsed_s(self, progress_m: float) -> float:
-        """Estimate elapsed duration at clamped route progress."""
+        """! @brief Estimate elapsed duration at clamped route progress.
+
+        @param self Instance receiving the call.
+        @param progress_m Finite distance along the route in meters.
+        @return Nominal seconds since the route start.
+        """
         if not math.isfinite(progress_m):
             raise ValueError("Invalid progress")
         if progress_m <= 0:
@@ -58,5 +70,10 @@ class RouteTiming:
         return self._times[index - 1] + ratio * (self._times[index] - self._times[index - 1])
 
     def remaining_s(self, progress_m: float) -> float:
-        """Estimate time to arrival from clamped route progress."""
+        """! @brief Estimate time to arrival from clamped route progress.
+
+        @param self Instance receiving the call.
+        @param progress_m Finite distance along the route in meters.
+        @return Nominal seconds until the route ends.
+        """
         return self._duration_s - self.elapsed_s(progress_m)

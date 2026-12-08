@@ -1,4 +1,4 @@
-"""Body-relative angular motion integration."""
+"""! @brief Body-relative angular motion integration."""
 
 import math
 
@@ -12,7 +12,14 @@ def integrate_orientation(
     dt_s: float,
     acceleration: Vector3 | None = None,
 ) -> Quaternion:
-    """Integrate body-axis rates using bounded midpoint rotation steps."""
+    """! @brief Integrate body-axis rates using bounded midpoint rotation steps.
+
+    @param orientation Initial body orientation quaternion.
+    @param rate Body-axis angular velocity in radians per second.
+    @param dt_s Integration interval in seconds, between zero and sixty.
+    @param acceleration Optional body-axis angular acceleration in radians per second squared.
+    @return Integrated orientation quaternion.
+    """
     if not math.isfinite(dt_s) or not 0 <= dt_s <= 60:
         raise ValueError("Invalid integration interval")
     steps = max(1, math.ceil(dt_s / 0.02))

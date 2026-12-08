@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Route progress and maneuver guidance independent of position transport."""
+"""! @brief Route progress and maneuver guidance independent of position transport."""
 
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ _PROGRESS_EPSILON_M = 0.001609344
 
 @dataclass(frozen=True, slots=True)
 class RouteGuidanceState:
-    """Guidance state for one observed vehicle position."""
+    """! @brief Guidance state for one observed vehicle position."""
 
     distance_along_route_m: float
     distance_remaining_m: float
@@ -29,7 +29,7 @@ class RouteGuidanceState:
 
 
 class RouteGuidanceController:
-    """Track progress along one calculated route."""
+    """! @brief Track progress along one calculated route."""
 
     def __init__(
         self,
@@ -39,6 +39,17 @@ class RouteGuidanceController:
         on_route_threshold_m: float | None = None,
         arrival_threshold_m: float = 48.28032,
     ) -> None:
+        """! @brief Initialize guidance with arrival and off-route thresholds.
+
+        @param self Instance receiving the call.
+        @param route Initial route with a traversable geographic shape.
+        @param off_route_threshold_m Positive cross-track distance in meters that triggers off-route
+            guidance.
+        @param on_route_threshold_m Positive recovery distance in meters, defaulting to 60 percent
+            of the off-route threshold.
+        @param arrival_threshold_m Positive distance in meters from the destination that qualifies
+            as arrival.
+        """
         if off_route_threshold_m <= 0.0:
             raise ValueError("off_route_threshold_m must be positive")
         if arrival_threshold_m <= 0.0:
@@ -61,7 +72,11 @@ class RouteGuidanceController:
         self.replace_route(route)
 
     def replace_route(self, route: RouteResult) -> None:
-        """Replace the active route and reset route-relative guidance state."""
+        """! @brief Replace the active route and reset route-relative guidance state.
+
+        @param self Instance receiving the call.
+        @param route New route with a traversable geographic shape.
+        """
         if len(route.shape) < 2:
             raise ValueError("route shape must contain at least two points")
 
@@ -71,7 +86,12 @@ class RouteGuidanceController:
         self._off_route = False
 
     def update(self, position: GeoPoint) -> RouteGuidanceState:
-        """Update guidance using the latest geographic position."""
+        """! @brief Update guidance using the latest geographic position.
+
+        @param self Instance receiving the call.
+        @param position Latest geographic position to project onto the route.
+        @return Progress, maneuver, off-route and arrival state for the observation.
+        """
         projection = self._geometry.project(position)
         progress = max(
             self._furthest_progress_m,

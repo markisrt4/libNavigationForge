@@ -1,4 +1,4 @@
-"""WGS84 Earth-fixed coordinates and local tangent-frame vector rotations."""
+"""! @brief WGS84 Earth-fixed coordinates and local tangent-frame vector rotations."""
 
 import math
 
@@ -11,7 +11,11 @@ WGS84_E2 = 6.6943799901413165e-3
 
 
 def geodetic_to_ecef(point: GeoPoint) -> Vector3:
-    """Convert an ellipsoidal geographic position to ECEF meters."""
+    """! @brief Convert an ellipsoidal geographic position to ECEF meters.
+
+    @param point WGS84 latitude and longitude in radians with ellipsoidal altitude in meters.
+    @return Earth-centered, Earth-fixed Cartesian coordinates in meters.
+    """
     if point.altitude_m is None or point.altitude_reference != AltitudeReference.ELLIPSOID:
         raise ValueError("Ellipsoidal altitude is required")
     lat, lon = point.latitude_rad, point.longitude_rad
@@ -26,7 +30,12 @@ def geodetic_to_ecef(point: GeoPoint) -> Vector3:
 
 
 def ecef_vector_to_enu(vector: Vector3, origin: GeoPoint) -> Vector3:
-    """Rotate an ECEF displacement or velocity into local ENU axes."""
+    """! @brief Rotate an ECEF displacement or velocity into local ENU axes.
+
+    @param vector Displacement or velocity in Earth-fixed axes.
+    @param origin Geographic point defining the local tangent axes.
+    @return East, north and up components in the input units.
+    """
     lat, lon = origin.latitude_rad, origin.longitude_rad
     slat, clat = math.sin(lat), math.cos(lat)
     slon, clon = math.sin(lon), math.cos(lon)
@@ -39,7 +48,12 @@ def ecef_vector_to_enu(vector: Vector3, origin: GeoPoint) -> Vector3:
 
 
 def enu_vector_to_ecef(vector: Vector3, origin: GeoPoint) -> Vector3:
-    """Rotate a local ENU vector into ECEF axes."""
+    """! @brief Rotate a local ENU vector into ECEF axes.
+
+    @param vector Vector with east, north and up components.
+    @param origin Geographic point defining the local tangent axes.
+    @return Earth-fixed vector in the input units.
+    """
     lat, lon = origin.latitude_rad, origin.longitude_rad
     slat, clat = math.sin(lat), math.cos(lat)
     slon, clon = math.sin(lon), math.cos(lon)
@@ -52,12 +66,20 @@ def enu_vector_to_ecef(vector: Vector3, origin: GeoPoint) -> Vector3:
 
 
 def enu_to_ned(vector: Vector3) -> Vector3:
-    """Convert ENU to NED or NED to ENU."""
+    """! @brief Convert ENU to NED or NED to ENU.
+
+    @param vector Vector in ENU or NED component order.
+    @return Vector in the opposite convention with the vertical component negated.
+    """
     return Vector3(vector.y, vector.x, -vector.z)
 
 
 def ecef_to_geodetic(vector: Vector3) -> GeoPoint:
-    """Convert terrestrial ECEF meters to WGS84 ellipsoidal coordinates."""
+    """! @brief Convert terrestrial ECEF meters to WGS84 ellipsoidal coordinates.
+
+    @param vector Earth-centered, Earth-fixed position in meters.
+    @return WGS84 latitude and longitude in radians and ellipsoidal altitude in meters.
+    """
     x, y, z = vector.x, vector.y, vector.z
     p = math.hypot(x, y)
     b = WGS84_A_M * math.sqrt(1 - WGS84_E2)
@@ -92,7 +114,17 @@ def transform_vector(
     orientation: Quaternion | None = None,
     orientation_frame: ReferenceFrame = ReferenceFrame.NED,
 ) -> Vector3:
-    """Rotate vectors between Earth-fixed, local and body axes at one origin."""
+    """! @brief Rotate vectors between Earth-fixed, local and body axes at one origin.
+
+    @param vector Vector expressed in the source axes.
+    @param source Frame of the supplied vector.
+    @param target Frame for the result.
+    @param origin Geographic point defining the local tangent axes.
+    @param orientation Active rotation from body axes to orientation_frame, required for conversion
+        involving body axes.
+    @param orientation_frame Non-body frame to which the body orientation maps.
+    @return Vector expressed in the target axes with its units preserved.
+    """
     if source == target:
         return vector
     if orientation_frame == ReferenceFrame.BODY:

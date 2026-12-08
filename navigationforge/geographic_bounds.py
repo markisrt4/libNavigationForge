@@ -1,4 +1,4 @@
-"""Geographic rectangles for spatial queries."""
+"""! @brief Geographic rectangles for spatial queries."""
 
 import math
 from dataclasses import dataclass
@@ -8,7 +8,7 @@ from navigationforge.geospatial import EARTH_RADIUS_M, GeographicCoordinates
 
 @dataclass(frozen=True, slots=True)
 class GeographicBounds:
-    """A nonwrapping latitude and longitude rectangle in radians."""
+    """! @brief A nonwrapping latitude and longitude rectangle in radians."""
 
     south_rad: float
     west_rad: float
@@ -17,7 +17,13 @@ class GeographicBounds:
 
     @classmethod
     def local(cls, center: GeographicCoordinates, radius_m: float) -> "GeographicBounds":
-        """Approximate a local query rectangle clipped at the poles and date line."""
+        """! @brief Approximate a local query rectangle clipped at the poles and date line.
+
+        @param cls Geographic bounds class to construct.
+        @param center Geographic center in radians.
+        @param radius_m Nonnegative approximate query radius in meters.
+        @return Nonwrapping bounds clipped to valid latitude and longitude limits.
+        """
         if not math.isfinite(radius_m) or radius_m < 0:
             raise ValueError("Invalid radius")
         latitude_delta = radius_m / EARTH_RADIUS_M

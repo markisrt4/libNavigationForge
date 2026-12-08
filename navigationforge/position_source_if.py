@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Source contract for normalized geographic position updates."""
+"""! @brief Source contract for normalized geographic position updates."""
 
 from abc import ABC, abstractmethod
 from collections.abc import Callable
@@ -12,17 +12,21 @@ PositionStateCallback = Callable[[PositionState], None]
 
 
 class PositionSourceIf(ABC):
-    """Publish positions independently of the underlying provider."""
+    """! @brief Publish positions independently of the underlying provider."""
 
     @abstractmethod
     def start(self, callback: PositionStateCallback) -> None:
-        """Start publishing normalized position snapshots.
+        """! @brief Start publishing normalized position snapshots.
 
+        @param self Position provider instance.
         @param callback Consumer invoked for each available position snapshot.
         """
         ...
 
     @abstractmethod
     def stop(self) -> None:
-        """Stop publishing position snapshots."""
+        """! @brief Stop publishing position snapshots.
+
+        @param self Position provider instance.
+        """
         ...

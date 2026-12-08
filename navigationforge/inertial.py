@@ -1,4 +1,4 @@
-"""Hardware-independent stationary calibration and inertial estimation."""
+"""! @brief Hardware-independent stationary calibration and inertial estimation."""
 
 import math
 from collections.abc import Iterable
@@ -16,19 +16,28 @@ STANDARD_GRAVITY_MPS2 = 9.80665
 
 @dataclass(frozen=True, slots=True)
 class InertialSample:
-    """Body-axis accelerometer and gyroscope measurements in SI units."""
+    """! @brief Body-axis accelerometer and gyroscope measurements in SI units."""
 
     acceleration_mps2: Vector3
     angular_velocity_rad_s: Vector3
 
 
 def subtract(left: Vector3, right: Vector3) -> Vector3:
-    """Subtract Cartesian vectors."""
+    """! @brief Subtract Cartesian vectors.
+
+    @param left Minuend vector.
+    @param right Subtrahend in the same frame and units.
+    @return Componentwise difference.
+    """
     return Vector3(left.x - right.x, left.y - right.y, left.z - right.z)
 
 
 def calibrate_stationary(samples: Iterable[InertialSample]) -> MotionCalibration:
-    """Estimate stationary biases using the original ORC gravity-magnitude model."""
+    """! @brief Estimate stationary biases using the original ORC gravity-magnitude model.
+
+    @param samples Stationary body-axis accelerometer and gyroscope observations in SI units.
+    @return Estimated acceleration and angular-rate biases and sample count.
+    """
     count = 0
     ax = ay = az = gx = gy = gz = 0.0
     for sample in samples:
@@ -54,7 +63,12 @@ def calibrate_stationary(samples: Iterable[InertialSample]) -> MotionCalibration
 
 
 def correct_motion(sample: InertialSample, calibration: MotionCalibration | None) -> InertialSample:
-    """Subtract calibrated sensor biases without modifying the raw sample."""
+    """! @brief Subtract calibrated sensor biases without modifying the raw sample.
+
+    @param sample Raw body-axis inertial observation.
+    @param calibration Optional stationary bias estimate.
+    @return Bias-corrected inertial observation.
+    """
     if calibration is None:
         return sample
     return InertialSample(
@@ -64,7 +78,13 @@ def correct_motion(sample: InertialSample, calibration: MotionCalibration | None
 
 
 def remove_gravity(acceleration: Vector3, pitch_rad: float, roll_rad: float) -> Vector3:
-    """Remove estimated gravity using the original ORC tilt convention."""
+    """! @brief Remove estimated gravity using the original ORC tilt convention.
+
+    @param acceleration Body-axis acceleration in meters per second squared.
+    @param pitch_rad Pitch in radians.
+    @param roll_rad Roll in radians.
+    @return Body-axis gravity-compensated acceleration in meters per second squared.
+    """
     pitch, roll = pitch_rad, roll_rad
     g = STANDARD_GRAVITY_MPS2
     return subtract(
@@ -78,25 +98,42 @@ def remove_gravity(acceleration: Vector3, pitch_rad: float, roll_rad: float) -> 
 
 
 class InertialEstimator:
-    """Estimate navigation state without owning sensors, clocks or threads."""
+    """! @brief Estimate navigation state without owning sensors, clocks or threads."""
 
     def __init__(self, estimator: OrientationEstimatorIf | None = None) -> None:
+        """! @brief Initialize the hardware-independent estimator.
+
+        @param self Estimator instance.
+        @param estimator Optional orientation estimator implementation.
+        """
         self._estimator = (
             estimator if estimator is not None else ComplementaryOrientationEstimator()
         )
         self._calibration: MotionCalibration | None = None
 
     def start(self, sample: InertialSample, calibration: MotionCalibration | None = None) -> None:
-        """Initialize from a sample and optional stationary calibration."""
+        """! @brief Initialize from a sample and optional stationary calibration.
+
+        @param self Estimator instance.
+        @param sample Initial body-axis inertial observation.
+        @param calibration Optional stationary bias estimate.
+        """
         self._calibration = calibration
         self._estimator.start(correct_motion(sample, calibration).acceleration_mps2)
 
     def stop(self) -> None:
-        """Stop the underlying orientation estimator."""
+        """! @brief Stop the underlying orientation estimator.
+
+        @param self Estimator instance.
+        """
         self._estimator.stop()
 
     def reset_heading(self, heading_rad: float = 0.0) -> None:
-        """Reset the relative heading reference."""
+        """! @brief Reset the relative heading reference.
+
+        @param self Estimator instance.
+        @param heading_rad Relative heading in radians.
+        """
         self._estimator.reset_heading(heading_rad)
 
     def update(
@@ -108,7 +145,16 @@ class InertialEstimator:
         position: PositionState | None = None,
         ground_motion: GroundMotionState | None = None,
     ) -> NavigationState:
-        """Compute one navigation solution from caller-supplied measurements."""
+        """! @brief Compute one navigation solution from caller-supplied measurements.
+
+        @param self Running estimator.
+        @param sample Raw body-axis inertial observation.
+        @param elapsed_s Nonnegative integration interval in seconds.
+        @param timestamp Caller-supplied observation datetime.
+        @param position Optional normalized position observation.
+        @param ground_motion Optional normalized ground-motion observation.
+        @return Navigation state containing attitude and inertial measurements.
+        """
         if not math.isfinite(elapsed_s) or elapsed_s < 0:
             raise ValueError("Invalid elapsed time")
         corrected = correct_motion(sample, self._calibration)

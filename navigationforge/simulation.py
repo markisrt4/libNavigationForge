@@ -1,4 +1,4 @@
-"""Deterministic constant-course motion samples."""
+"""! @brief Deterministic constant-course motion samples."""
 
 import math
 from dataclasses import replace
@@ -18,7 +18,18 @@ def constant_course(
     interval_s: float,
     count: int,
 ) -> tuple[MotionSample, ...]:
-    """Generate reproducible samples on a spherical great-circle path."""
+    """! @brief Generate reproducible samples on a spherical great-circle path.
+
+    @param origin Starting geographic point, optionally with altitude.
+    @param object_id Identifier assigned to each sample.
+    @param start_s First sample time in UTC Unix seconds.
+    @param course_rad Initial true course clockwise from north in radians.
+    @param speed_m_s Nonnegative horizontal speed in meters per second.
+    @param climb_m_s Vertical speed in meters per second, positive upward.
+    @param interval_s Positive separation between samples in seconds.
+    @param count Number of samples to generate, which may be zero.
+    @return Chronological samples with velocities in north, east and down axes.
+    """
     if (
         not all(math.isfinite(v) for v in (start_s, course_rad, speed_m_s, climb_m_s, interval_s))
         or speed_m_s < 0

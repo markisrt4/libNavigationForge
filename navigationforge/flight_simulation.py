@@ -1,4 +1,4 @@
-"""Deterministic local coordinated-turn flight simulation."""
+"""! @brief Deterministic local coordinated-turn flight simulation."""
 
 import math
 from dataclasses import replace
@@ -20,7 +20,19 @@ def simulate_turn(
     interval_s: float,
     count: int,
 ) -> tuple[MotionSample, ...]:
-    """Simulate a prescribed local ground-track turn with constant climb."""
+    """! @brief Simulate a prescribed local ground-track turn with constant climb.
+
+    @param origin Initial geographic position and altitude reference.
+    @param object_id Identifier assigned to each simulated observation.
+    @param start_s Initial timestamp in seconds on the caller's timebase.
+    @param course_rad Initial true ground course in radians.
+    @param speed_m_s Positive horizontal ground speed in meters per second.
+    @param climb_m_s Upward speed in meters per second.
+    @param turn_rad_s Signed course rate in radians per second.
+    @param interval_s Positive sampling interval in seconds.
+    @param count Number of observations to generate.
+    @return Chronological simulated motion samples with estimated attitude.
+    """
     if (
         not all(
             math.isfinite(v)
@@ -76,7 +88,16 @@ def advance_turn(
     turn_rad_s: float,
     elapsed_s: float,
 ) -> GeoPoint:
-    """Advance a coordinated turn by a caller-controlled interval in SI units."""
+    """! @brief Advance a coordinated turn by a caller-controlled interval in SI units.
+
+    @param point Initial geographic position.
+    @param course_rad Initial true ground course in radians.
+    @param speed_m_s Positive horizontal speed in meters per second.
+    @param climb_m_s Upward speed in meters per second.
+    @param turn_rad_s Signed course rate in radians per second.
+    @param elapsed_s Nonnegative elapsed interval in seconds.
+    @return Advanced geographic position retaining the altitude reference.
+    """
     if (
         not all(
             math.isfinite(value)

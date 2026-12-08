@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Public data types for route planning."""
+"""! @brief Public data types for route planning."""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from navigationforge.route_geometry import RouteGeometry
 
 
 class RouteTurn(str, Enum):
-    """Provider-neutral maneuver direction for visual guidance."""
+    """! @brief Provider-neutral maneuver direction for visual guidance."""
 
     UNKNOWN = "unknown"
     STRAIGHT = "straight"
@@ -25,7 +25,7 @@ class RouteTurn(str, Enum):
 
 
 class TravelMode(Enum):
-    """Supported route-planning travel modes."""
+    """! @brief Supported route-planning travel modes."""
 
     AUTO = auto()
     BICYCLE = auto()
@@ -35,7 +35,7 @@ class TravelMode(Enum):
 
 @dataclass(frozen=True, slots=True)
 class RouteRequest:
-    """Request for a route between two geographic locations."""
+    """! @brief Request for a route between two geographic locations."""
 
     origin: GeoPoint
     destination: GeoPoint
@@ -44,7 +44,7 @@ class RouteRequest:
 
 @dataclass(frozen=True, slots=True)
 class RouteManeuver:
-    """One maneuver in a calculated route."""
+    """! @brief One maneuver in a calculated route."""
 
     instruction: str
     verbal_instruction: str | None
@@ -60,7 +60,7 @@ class RouteManeuver:
 
 @dataclass(frozen=True, slots=True)
 class RouteResult:
-    """Calculated route returned by a route-planning controller."""
+    """! @brief Calculated route returned by a route-planning controller."""
 
     distance_m: float
     duration_s: float
@@ -70,5 +70,9 @@ class RouteResult:
     operation_id: str | None = None
 
     def geometry(self) -> RouteGeometry:
-        """Build the provider-independent geometry used by guidance and playback."""
+        """! @brief Build the provider-independent geometry used by guidance and playback.
+
+        @param self Instance receiving the call.
+        @return Geographic shape and nominal traversal duration as a RouteGeometry.
+        """
         return RouteGeometry(self.shape, self.duration_s)
