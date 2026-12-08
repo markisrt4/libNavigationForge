@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Navigation controller state types."""
+"""! @brief Navigation controller state types."""
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -11,7 +11,7 @@ from navigationforge.kinematics import Vector3
 
 @dataclass(frozen=True, slots=True)
 class PositionState:
-    """Represent the latest normalized geographic position report."""
+    """! @brief Represent the latest normalized geographic position report."""
 
     received_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     latitude_rad: float | None = None
@@ -30,13 +30,17 @@ class PositionState:
 
     @property
     def has_fix(self) -> bool:
-        """Return whether the position state contains a usable fix."""
+        """! @brief Return whether the position state contains a usable fix.
+
+        @param self Instance receiving the call.
+        @return True if the reported fix mode is at least 2.
+        """
         return self.fix_mode is not None and self.fix_mode >= 2
 
 
 @dataclass(frozen=True, slots=True)
 class GroundMotionState:
-    """Represent motion measured relative to the Earth's surface."""
+    """! @brief Represent motion measured relative to the Earth's surface."""
 
     received_at: datetime = field(default_factory=datetime.now)
     speed_mps: float | None = None
@@ -53,7 +57,7 @@ GpsState = PositionState
 
 @dataclass(frozen=True, slots=True)
 class OrientationState:
-    """Represent a normalized orientation report from any orientation source."""
+    """! @brief Represent a normalized orientation report from any orientation source."""
 
     received_at: datetime = field(default_factory=datetime.now)
     heading_rad: float | None = None
@@ -65,7 +69,7 @@ class OrientationState:
 
 @dataclass(frozen=True, slots=True)
 class NavigationState:
-    """Represent one vehicle navigation solution sample."""
+    """! @brief Represent one vehicle navigation solution sample."""
 
     timestamp: datetime
     heading_rad: float
@@ -79,5 +83,9 @@ class NavigationState:
 
     @property
     def gps(self) -> PositionState | None:
-        """Compatibility alias for legacy callers expecting ``state.gps``."""
+        """! @brief Compatibility alias for legacy callers expecting ``state.gps``.
+
+        @param self Instance receiving the call.
+        @return The current position report, or None if absent.
+        """
         return self.position

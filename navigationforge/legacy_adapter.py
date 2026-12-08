@@ -1,4 +1,4 @@
-"""Explicit conversion from legacy geographic telemetry to generic motion."""
+"""! @brief Explicit conversion from legacy geographic telemetry to generic motion."""
 
 import math
 
@@ -9,7 +9,12 @@ from navigationforge.navigation_state import PositionState
 
 
 def position_to_motion(position: PositionState, *, object_id: str) -> MotionSample | None:
-    """Convert a fresh fix; leave altitude datum and vertical velocity unknown."""
+    """! @brief Convert a fresh fix; leave altitude datum and vertical velocity unknown.
+
+    @param position Legacy position report with a timezone-aware timestamp.
+    @param object_id Identifier of the observed object.
+    @return Motion sample with source and receipt time, or None for an unusable fix.
+    """
     if not has_usable_position(position):
         return None
     lat, lon = position.latitude_rad, position.longitude_rad
@@ -29,7 +34,12 @@ def position_to_motion(position: PositionState, *, object_id: str) -> MotionSamp
 
 
 def horizontal_velocity(speed_mps: float, course_rad: float) -> tuple[float, float]:
-    """Return north/east components without inventing a vertical measurement."""
+    """! @brief Return north/east components without inventing a vertical measurement.
+
+    @param speed_mps Finite nonnegative ground speed in meters per second.
+    @param course_rad True course clockwise from north in radians.
+    @return North and east velocities in meters per second, in that order.
+    """
     if not math.isfinite(speed_mps) or speed_mps < 0 or not math.isfinite(course_rad):
         raise ValueError("Invalid horizontal motion")
     course = course_rad

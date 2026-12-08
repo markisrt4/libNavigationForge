@@ -1,4 +1,4 @@
-"""Source-independent bounded motion tracking."""
+"""! @brief Source-independent bounded motion tracking."""
 
 import math
 from collections import deque
@@ -12,7 +12,7 @@ from navigationforge.kinematics import MotionSample, Provenance, ReferenceFrame,
 
 @dataclass(frozen=True, slots=True)
 class TrackEstimate:
-    """A sample and its prediction/freshness metadata."""
+    """! @brief A sample and its prediction/freshness metadata."""
 
     sample: MotionSample
     age_s: float
@@ -21,11 +21,19 @@ class TrackEstimate:
 
 
 class ObjectTrack:
-    """Bounded history for one object and one telemetry source."""
+    """! @brief Bounded history for one object and one telemetry source."""
 
     def __init__(
         self, *, capacity: int = 120, stale_after_s: float = 10.0, prediction_limit_s: float = 3.0
     ) -> None:
+        """! @brief Configure bounded observation history and prediction.
+
+        @param self Instance receiving the call.
+        @param capacity Maximum retained observations, at least two.
+        @param stale_after_s Nonnegative age in seconds above which an observation is stale.
+        @param prediction_limit_s Maximum prediction interval in seconds, at most the stale age or
+            60 seconds.
+        """
         if (
             capacity < 2
             or not all(math.isfinite(v) and v >= 0 for v in (stale_after_s, prediction_limit_s))
@@ -38,11 +46,20 @@ class ObjectTrack:
 
     @property
     def history(self) -> tuple[MotionSample, ...]:
-        """Return immutable chronological observations."""
+        """! @brief Return immutable chronological observations.
+
+        @param self Instance receiving the call.
+        @return Retained observations ordered from oldest to newest.
+        """
         return tuple(self._history)
 
     def update(self, sample: MotionSample) -> bool:
-        """Accept strictly newer observations; reject duplicates and late data."""
+        """! @brief Accept strictly newer observations; reject duplicates and late data.
+
+        @param self Instance receiving the call.
+        @param sample Observation matching the source and object of any retained history.
+        @return True if the sample was appended, or False if its time is duplicate or late.
+        """
         if self._history:
             previous = self._history[-1]
             if (sample.object_id, sample.source_id) != (previous.object_id, previous.source_id):
@@ -53,7 +70,12 @@ class ObjectTrack:
         return True
 
     def sample_at(self, timestamp_s: float) -> MotionSample | None:
-        """Interpolate retained history without extrapolating."""
+        """! @brief Interpolate retained history without extrapolating.
+
+        @param self Instance receiving the call.
+        @param timestamp_s Finite query time in UTC Unix seconds.
+        @return Exact or interpolated sample within the retained time span, or None outside it.
+        """
         if not math.isfinite(timestamp_s):
             raise ValueError("Invalid query time")
         for sample in self._history:
@@ -65,7 +87,13 @@ class ObjectTrack:
         return None
 
     def estimate(self, now_s: float) -> TrackEstimate | None:
-        """Predict local constant velocity for a bounded duration."""
+        """! @brief Estimate motion from the latest observation within the configured prediction
+            interval.
+
+        @param self Instance receiving the call.
+        @param now_s Finite query time in UTC Unix seconds at or after the latest observation.
+        @return Estimate with freshness metadata, or None if no observation is retained.
+        """
         if not math.isfinite(now_s):
             raise ValueError("Invalid query time")
         if not self._history:
@@ -128,16 +156,26 @@ class ObjectTrack:
 
 
 class ObjectTracker:
-    """Manage a bounded collection of independent source/object tracks."""
+    """! @brief Manage a bounded collection of independent source/object tracks."""
 
     def __init__(self, *, max_tracks: int = 1024) -> None:
+        """! @brief Create an empty collection of tracks with a fixed capacity.
+
+        @param self Instance receiving the call.
+        @param max_tracks Positive maximum number of distinct source and object pairs.
+        """
         if max_tracks < 1:
             raise ValueError("Invalid track capacity")
         self._max_tracks = max_tracks
         self._tracks: dict[tuple[str, str], ObjectTrack] = {}
 
     def update(self, sample: MotionSample) -> bool:
-        """Update a track without silently merging different sources."""
+        """! @brief Update a track without silently merging different sources.
+
+        @param self Instance receiving the call.
+        @param sample Observation whose source and object identifiers determine the track.
+        @return True if the observation was retained, or False if its time is duplicate or late.
+        """
         key = (sample.source_id, sample.object_id)
         if key not in self._tracks:
             if len(self._tracks) >= self._max_tracks:
@@ -146,7 +184,12 @@ class ObjectTracker:
         return self._tracks[key].update(sample)
 
     def estimates(self, now_s: float) -> tuple[TrackEstimate, ...]:
-        """Return estimates for all retained tracks."""
+        """! @brief Return estimates for all retained tracks.
+
+        @param self Instance receiving the call.
+        @param now_s Finite query time in UTC Unix seconds at or after all latest observations.
+        @return One estimate per retained track, including estimates marked stale.
+        """
         return tuple(
             estimate
             for track in self._tracks.values()
@@ -154,7 +197,13 @@ class ObjectTracker:
         )
 
     def expire(self, now_s: float, *, max_age_s: float = 60.0) -> int:
-        """Remove tracks whose latest observation exceeds the retention age."""
+        """! @brief Remove tracks whose latest observation exceeds the retention age.
+
+        @param self Instance receiving the call.
+        @param now_s Finite reference time in UTC Unix seconds.
+        @param max_age_s Finite nonnegative maximum age in seconds before removal.
+        @return Number of tracks removed.
+        """
         if not math.isfinite(now_s) or not math.isfinite(max_age_s) or max_age_s < 0:
             raise ValueError("Invalid expiration time")
         keys = [
@@ -167,5 +216,10 @@ class ObjectTracker:
         return len(keys)
 
     def remove(self, source_id: str, object_id: str) -> None:
-        """Remove an object/source track."""
+        """! @brief Remove an object/source track.
+
+        @param self Instance receiving the call.
+        @param source_id Identifier of the track's telemetry source.
+        @param object_id Identifier of the track's object within the source.
+        """
         self._tracks.pop((source_id, object_id), None)

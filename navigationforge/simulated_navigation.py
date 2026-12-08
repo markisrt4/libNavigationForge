@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Deterministic IMU and navigation samples for hardware-independent demos."""
+"""! @brief Deterministic IMU and navigation samples for hardware-independent demos."""
 
 import math
 from dataclasses import replace
@@ -29,7 +29,13 @@ def _driving_motion(phase_rad: float) -> tuple[Vector3, Vector3]:
 
 
 def simulated_imu(profile: str, phase_rad: float) -> tuple[Vector3, Vector3]:
-    """Return acceleration including gravity and body angular velocity."""
+    """! @brief Return acceleration including gravity and body angular velocity.
+
+    @param profile Motion pattern, either driving or stationary.
+    @param phase_rad Driving waveform phase in radians.
+    @return Acceleration including gravity in meters per second squared and body angular velocity in
+        radians per second.
+    """
     if profile == "stationary":
         return Vector3(0, 0, _GRAVITY_MPS2), _ZERO
     if profile != "driving":
@@ -39,7 +45,11 @@ def simulated_imu(profile: str, phase_rad: float) -> tuple[Vector3, Vector3]:
 
 
 def initial_demo_state(timestamp: datetime) -> NavigationState:
-    """Start the vehicle demonstration at a reproducible geographic fix."""
+    """! @brief Start the vehicle demonstration at a reproducible geographic fix.
+
+    @param timestamp Time assigned to the initial sample and its component reports.
+    @return Initial navigation state with a fixed geographic position and zero ground speed.
+    """
     return NavigationState(
         timestamp=timestamp,
         heading_rad=0,
@@ -71,7 +81,14 @@ def initial_demo_state(timestamp: datetime) -> NavigationState:
 def advance_demo_state(
     previous: NavigationState, phase_rad: float, timestamp: datetime
 ) -> NavigationState:
-    """Update the demonstration while respecting the caller's heading reset."""
+    """! @brief Update the demonstration while respecting the caller's heading reset.
+
+    @param previous Navigation state with position and ground motion present, using the caller's
+        heading as the starting value.
+    @param phase_rad Driving waveform phase in radians.
+    @param timestamp Time assigned to the new sample and its component reports.
+    @return Updated navigation state with synthetic motion, attitude and position.
+    """
     if previous.position is None or previous.ground_motion is None:
         raise ValueError("Simulation requires a position and ground-motion state")
     heading_rad = (previous.heading_rad + math.radians(1.5)) % math.tau

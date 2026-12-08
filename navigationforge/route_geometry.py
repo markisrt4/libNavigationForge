@@ -1,4 +1,4 @@
-"""Provider-independent geographic route geometry in SI units."""
+"""! @brief Provider-independent geographic route geometry in SI units."""
 
 import math
 from dataclasses import dataclass, field
@@ -16,7 +16,7 @@ from navigationforge.geospatial import (
 
 @dataclass(frozen=True, slots=True)
 class RouteProjection:
-    """Surface distances from a position to a route and along the route."""
+    """! @brief Surface distances from a position to a route and along the route."""
 
     distance_along_route_m: float
     distance_from_route_m: float
@@ -24,13 +24,17 @@ class RouteProjection:
 
 @dataclass(frozen=True, slots=True)
 class RouteGeometry:
-    """Ordered geographic path and nominal traversal duration."""
+    """! @brief Ordered geographic path and nominal traversal duration."""
 
     shape: tuple[GeoPoint, ...]
     duration_s: float
     cumulative_distances_m: tuple[float, ...] = field(init=False, repr=False)
 
     def __post_init__(self) -> None:
+        """! @brief Validate the shape and duration and compute cumulative spherical distances.
+
+        @param self Instance receiving the call.
+        """
         if len(self.shape) < 2 or not math.isfinite(self.duration_s) or self.duration_s < 0:
             raise ValueError("Invalid route geometry")
         distances = (distance_m(a, b) for a, b in pairwise(self.shape))
@@ -42,11 +46,20 @@ class RouteGeometry:
 
     @property
     def length_m(self) -> float:
-        """Return total spherical path length."""
+        """! @brief Return total spherical path length.
+
+        @param self Instance receiving the call.
+        @return Total spherical distance along the shape in meters.
+        """
         return self.cumulative_distances_m[-1]
 
     def position_at(self, progress_m: float) -> tuple[GeoPoint, float]:
-        """Return geographic position and true course at clamped path progress."""
+        """! @brief Return geographic position and true course at clamped path progress.
+
+        @param self Instance receiving the call.
+        @param progress_m Finite distance from the route start in meters, clamped to the path.
+        @return Geographic position and true course in radians.
+        """
         if not math.isfinite(progress_m):
             raise ValueError("Invalid progress")
         remaining = max(0.0, progress_m)
@@ -71,7 +84,12 @@ class RouteGeometry:
         return last
 
     def project(self, position: GeoPoint) -> RouteProjection:
-        """Find the closest point on the spherical route, preferring earlier ties."""
+        """! @brief Find the closest point on the spherical route, preferring earlier ties.
+
+        @param self Instance receiving the call.
+        @param position Geographic point to project onto the path.
+        @return Distance along the route and distance from it, both in meters.
+        """
         best = RouteProjection(0.0, distance_m(self.shape[0], position))
         for index, (start, end) in enumerate(pairwise(self.shape)):
             begin_m = self.cumulative_distances_m[index]

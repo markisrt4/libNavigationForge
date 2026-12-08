@@ -18,6 +18,7 @@ class GnssReport(Protocol):
         @return Latitude in degrees, or None if unavailable.
         """
         ...
+
     @property
     def longitude(self) -> float | None:
         """! @brief Expose longitude in degrees.
@@ -26,6 +27,7 @@ class GnssReport(Protocol):
         @return Longitude in degrees, or None if unavailable.
         """
         ...
+
     @property
     def altitude(self) -> float | None:
         """! @brief Expose altitude in meters.
@@ -34,6 +36,7 @@ class GnssReport(Protocol):
         @return Altitude in meters, or None if unavailable.
         """
         ...
+
     @property
     def speed(self) -> float | None:
         """! @brief Expose ground speed in meters per second.
@@ -42,6 +45,7 @@ class GnssReport(Protocol):
         @return Ground speed in meters per second, or None if unavailable.
         """
         ...
+
     @property
     def track(self) -> float | None:
         """! @brief Expose track in degrees.
@@ -50,6 +54,7 @@ class GnssReport(Protocol):
         @return Track in degrees, or None if unavailable.
         """
         ...
+
     @property
     def mode(self) -> int | None:
         """! @brief Expose receiver fix mode.
@@ -58,6 +63,7 @@ class GnssReport(Protocol):
         @return Receiver fix mode, or None if unavailable.
         """
         ...
+
     @property
     def satellites_visible(self) -> int | None:
         """! @brief Expose visible satellite count.
@@ -66,6 +72,7 @@ class GnssReport(Protocol):
         @return Visible satellite count, or None if unavailable.
         """
         ...
+
     @property
     def satellites_used(self) -> int | None:
         """! @brief Expose satellite count used in the fix.

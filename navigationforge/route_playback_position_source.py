@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Select live or route-generated positions without changing the live provider."""
+"""! @brief Select live or route-generated positions without changing the live provider."""
 
 from __future__ import annotations
 
@@ -15,13 +15,20 @@ from navigationforge.simulated_position_source import SimulatedPositionSource
 
 
 class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):
-    """Keep live GPS running while route playback temporarily replaces delivery."""
+    """! @brief Keep live GPS running while route playback temporarily replaces delivery."""
 
     def __init__(
         self,
         live_source: PositionSourceIf,
         simulator: SimulatedPositionSource | None = None,
     ) -> None:
+        """! @brief Configure the live source and route simulator.
+
+        @param self Instance receiving the call.
+        @param live_source Position provider used when route playback is inactive.
+        @param simulator Optional simulator used for playback, with a default instance created when
+            omitted.
+        """
         self._live_source = live_source
         self._simulator = simulator if simulator is not None else SimulatedPositionSource()
         self._lifecycle_lock = threading.RLock()
@@ -32,7 +39,11 @@ class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):
         self._playing = False
 
     def start(self, callback: PositionStateCallback) -> None:
-        """Start live delivery; restarting never resumes an old simulation."""
+        """! @brief Start live delivery; restarting never resumes an old simulation.
+
+        @param self Instance receiving the call.
+        @param callback Receiver for position reports from the active producer.
+        """
         with self._lifecycle_lock:
             with self._delivery_lock:
                 if self._callback is not None:
@@ -47,7 +58,10 @@ class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):
                 raise
 
     def stop(self) -> None:
-        """Invalidate pending reports and stop both position producers."""
+        """! @brief Invalidate pending reports and stop both position producers.
+
+        @param self Instance receiving the call.
+        """
         with self._lifecycle_lock:
             with self._delivery_lock:
                 self._callback = None
@@ -58,7 +72,12 @@ class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):
                 self._live_source.stop()
 
     def follow_route(self, route: RouteGeometry, *, time_scale: float = 60.0) -> None:
-        """Play a route locally while the live source continues receiving GPS."""
+        """! @brief Play a route locally while the live source continues receiving GPS.
+
+        @param self Instance receiving the call.
+        @param route Geographic path and nominal traversal duration to simulate.
+        @param time_scale Positive ratio of nominal route time to playback time.
+        """
         with self._lifecycle_lock:
             if self._callback is None:
                 raise RuntimeError("position source is not running")
@@ -77,7 +96,10 @@ class RoutePlaybackPositionSource(PositionSourceIf, RouteSimulationIf):
                 raise
 
     def stop_route(self) -> None:
-        """Resume delivery of fresh live reports and reject stale playback reports."""
+        """! @brief Resume delivery of fresh live reports and reject stale playback reports.
+
+        @param self Instance receiving the call.
+        """
         with self._lifecycle_lock:
             with self._delivery_lock:
                 self._playing = False

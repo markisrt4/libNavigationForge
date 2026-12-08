@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Selected-target sessions over normalized motion observations."""
+"""! @brief Selected-target sessions over normalized motion observations."""
 
 import math
 from collections.abc import Callable
@@ -9,31 +9,50 @@ from navigationforge.tracking import ObjectTrack, TrackEstimate
 
 
 class TrackedObjectSession:
-    """Track one selected object using a caller-supplied consistent timebase."""
+    """! @brief Track one selected object using a caller-supplied consistent timebase."""
 
     def __init__(
         self,
         *,
         estimate_attitude: Callable[[MotionSample, MotionSample], MotionSample] | None = None,
     ) -> None:
+        """! @brief Create a session with no selected object.
+
+        @param self Instance receiving the call.
+        @param estimate_attitude Optional callback that receives the previous and new samples and
+            returns the observation to retain.
+        """
         self._estimate_attitude = estimate_attitude
         self._identity: tuple[str, str] | None = None
         self._track = ObjectTrack()
 
     def select(self, source_id: str, object_id: str) -> None:
-        """Select a target and discard history belonging to another object."""
+        """! @brief Select a target and discard history belonging to another object.
+
+        @param self Instance receiving the call.
+        @param source_id Identifier of the selected telemetry source.
+        @param object_id Identifier of the object within that source.
+        """
         identity = (source_id, object_id)
         if identity != self._identity:
             self._track = ObjectTrack()
             self._identity = identity
 
     def stop(self) -> None:
-        """Release the selected target and its history."""
+        """! @brief Release the selected target and its history.
+
+        @param self Instance receiving the call.
+        """
         self._identity = None
         self._track = ObjectTrack()
 
     def update(self, sample: MotionSample) -> bool:
-        """Accept newer observations for the selected target only."""
+        """! @brief Accept newer observations for the selected target only.
+
+        @param self Instance receiving the call.
+        @param sample Observation with source, object and sample time.
+        @return True if the observation was retained.
+        """
         if (sample.source_id, sample.object_id) != self._identity:
             return False
         history = self._track.history
@@ -47,7 +66,12 @@ class TrackedObjectSession:
         return self._track.update(sample)
 
     def pose(self, now_s: float) -> TrackEstimate | None:
-        """Return a fresh bounded prediction, or no usable camera target."""
+        """! @brief Return a fresh bounded prediction, or no usable camera target.
+
+        @param self Instance receiving the call.
+        @param now_s Finite query time in UTC Unix seconds on the observation timebase.
+        @return Fresh estimate or None when history is empty, stale or newer than the query.
+        """
         if not math.isfinite(now_s):
             raise ValueError("Invalid tracking time")
         history = self._track.history

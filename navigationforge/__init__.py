@@ -1,1 +1,1 @@
-"""Source-independent navigation and motion estimation."""
+"""! @brief Source-independent navigation and motion estimation."""

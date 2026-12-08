@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Convert Valhalla wire requests and responses to and from SI routes."""
+"""! @brief Convert Valhalla wire requests and responses to and from SI routes."""
 
 from __future__ import annotations
 
@@ -20,13 +20,17 @@ from navigationforge.route_planning import (
 
 
 class ValhallaRouteCodec:
-    """Translate the Valhalla REST payload without opening a connection."""
+    """! @brief Translate the Valhalla REST payload without opening a connection."""
 
     @staticmethod
     def encode_request(
         request: RouteRequest,
     ) -> dict[str, Any]:
-        """Encode a route request for the REST API."""
+        """! @brief Encode a route request for the REST API.
+
+        @param request Origin, destination and travel mode in the library's SI representation.
+        @return REST request with coordinates in degrees and distance units set to miles.
+        """
         return {
             "locations": [
                 {
@@ -63,7 +67,13 @@ class ValhallaRouteCodec:
         cls,
         response: dict[str, Any],
     ) -> RouteResult:
-        """Decode route geometry and maneuvers, converting wire distances to meters."""
+        """! @brief Decode route geometry and maneuvers, converting wire distances to meters.
+
+        @param cls Class receiving the call.
+        @param response Valhalla payload with trip summary and legs and distances in miles.
+        @return Route with shape coordinates in radians, distances in meters and durations in
+            seconds.
+        """
         trip = response.get("trip")
 
         if not isinstance(trip, dict):
