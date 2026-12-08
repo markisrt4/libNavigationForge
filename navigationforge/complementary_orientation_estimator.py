@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Complementary-filter orientation estimation for a six-axis IMU."""
+"""! @brief Complementary-filter orientation estimation for a six-axis IMU."""
 
 from __future__ import annotations
 
@@ -15,9 +15,14 @@ from navigationforge.orientation_estimator_if import (
 
 
 class ComplementaryOrientationEstimator(OrientationEstimatorIf):
-    """Estimate relative orientation from acceleration and angular velocity."""
+    """! @brief Estimate relative orientation from acceleration and angular velocity."""
 
     def __init__(self, filter_time_constant_s: float = 0.5) -> None:
+        """! @brief Initialize the relative attitude filter.
+
+        @param self Estimator instance.
+        @param filter_time_constant_s Nonnegative filter time constant in seconds.
+        """
         if filter_time_constant_s < 0.0:
             raise ValueError("filter_time_constant_s must not be negative")
 
@@ -28,11 +33,20 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
         self._roll_rad = 0.0
 
     def start(self, acceleration_mps2: Vector3) -> None:
+        """! @brief Initialize tilt from measured acceleration and zero relative heading.
+
+        @param self Estimator instance.
+        @param acceleration_mps2 Body-axis acceleration in meters per second squared.
+        """
         self._pitch_rad, self._roll_rad = self._tilt_from_acceleration(acceleration_mps2)
         self._heading_rad = 0.0
         self._started = True
 
     def stop(self) -> None:
+        """! @brief Mark the estimator stopped.
+
+        @param self Estimator instance.
+        """
         self._started = False
 
     def update(
@@ -41,6 +55,14 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
         angular_velocity_rad_s: Vector3,
         elapsed_s: float,
     ) -> Orientation:
+        """! @brief Integrate gyroscope measurements and correct tilt from acceleration.
+
+        @param self Running estimator.
+        @param acceleration_mps2 Body-axis acceleration in meters per second squared.
+        @param angular_velocity_rad_s Body-axis angular rates in radians per second.
+        @param elapsed_s Integration interval in seconds.
+        @return Relative heading, pitch and roll in radians.
+        """
         if not self._started:
             raise RuntimeError("orientation estimator has not been started")
 
@@ -72,6 +94,11 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
         )
 
     def reset_heading(self, heading_rad: float = 0.0) -> None:
+        """! @brief Set the relative heading reference.
+
+        @param self Estimator instance.
+        @param heading_rad Finite relative heading in radians.
+        """
         if not math.isfinite(heading_rad):
             raise ValueError("heading_rad must be finite")
 
@@ -85,7 +112,7 @@ class ComplementaryOrientationEstimator(OrientationEstimatorIf):
 
     @staticmethod
     def _normalize_signed_angle(angle_rad: float) -> float:
-        """Normalize an angle to the telemetry roll domain [-pi, pi]."""
+        """! @brief Normalize an angle to the telemetry roll domain [-pi, pi]."""
         normalized = (angle_rad + math.pi) % math.tau - math.pi
         if normalized == -math.pi and angle_rad > 0.0:
             return math.pi
