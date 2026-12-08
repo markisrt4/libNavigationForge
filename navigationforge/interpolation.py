@@ -1,4 +1,4 @@
-"""Interpolate generic motion observations without inventing missing measurements."""
+"""! @brief Interpolate generic motion observations without inventing missing measurements."""
 
 from dataclasses import replace
 
@@ -13,7 +13,13 @@ def _vector(a: Vector3 | None, b: Vector3 | None, f: float) -> Vector3 | None:
 
 
 def interpolate_samples(first: MotionSample, second: MotionSample, time_s: float) -> MotionSample:
-    """Interpolate two ordered samples from the same object and source."""
+    """! @brief Interpolate two ordered samples from the same object and source.
+
+    @param first Earlier observation.
+    @param second Later observation of the same object and source.
+    @param time_s Interpolation timestamp in seconds on the samples' common timebase.
+    @return Interpolated observation with unavailable or incompatible fields omitted.
+    """
     if (first.object_id, first.source_id) != (second.object_id, second.source_id):
         raise ValueError("Sample identity mismatch")
     if (
