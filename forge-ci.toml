@@ -1,0 +1,19 @@
+schema_version = 1
+policy_version = 1
+language = "python"
+profile = "library"
+doxygen_root = "navigationforge"
+
+[documentation]
+markdown_links = true
+mermaid_legends = true
+mermaid_legend_class = "forge-diagram-legend"
+
+[quality]
+module_root = "navigationforge"
+max_module_lines = 500
+stages = ["check", "types", "docs", "size", "test", "build"]
+
+[diagnostics]
+persist_logs = true
+clipboard_on_failure = true

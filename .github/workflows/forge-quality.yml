@@ -1,0 +1,26 @@
+name: Forge CI quality
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+      - name: Install pinned Forge CI
+        run: bash scripts/install_forge_ci.sh
+      - name: Provision dependencies
+        run: |
+          source .venv-quality/bin/activate
+          forge-ci setup
+      - name: Shared quality gate
+        run: |
+          source .venv-quality/bin/activate
+          forge-ci quality
