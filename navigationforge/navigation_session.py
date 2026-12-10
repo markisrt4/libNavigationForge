@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Coordinate an active destination, route guidance and rerouting."""
+"""! @brief Coordinate an active destination, route guidance and rerouting."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from navigationforge.route_provider import RouteProvider
 
 @dataclass(frozen=True, slots=True)
 class NavigationSessionState:
-    """Current destination, travel mode and active route."""
+    """! @brief Current destination, travel mode and active route."""
 
     destination: GeoPoint
     travel_mode: TravelMode
@@ -25,7 +25,7 @@ class NavigationSessionState:
 
 
 class NavigationSessionController:
-    """Manage route replacement. Call from the navigation runtime's owning thread."""
+    """! @brief Manage route replacement. Call from the navigation runtime's owning thread."""
 
     def __init__(
         self,
@@ -35,6 +35,14 @@ class NavigationSessionController:
         *,
         on_route_changed: Callable[[RouteResult], None] | None = None,
     ) -> None:
+        """! @brief Initialize a session without an active destination.
+
+        @param self Instance receiving the call.
+        @param provider Provider that calculates initial and replacement routes.
+        @param guidance_controller Guidance controller that receives new routes.
+        @param reroute_policy Policy that determines when to recalculate.
+        @param on_route_changed Optional callback invoked after a route is installed.
+        """
         self._provider = provider
         self._guidance = guidance_controller
         self._reroute_policy = reroute_policy
@@ -43,10 +51,21 @@ class NavigationSessionController:
 
     @property
     def state(self) -> NavigationSessionState | None:
+        """! @brief Expose the active navigation session.
+
+        @param self Instance receiving the call.
+        @return Current session state, or None if no session is active.
+        """
         return self._state
 
     def start(self, request: RouteRequest, *, route: RouteResult | None = None) -> RouteResult:
-        """Start a session with a precomputed route or calculate one synchronously."""
+        """! @brief Start a session with a precomputed route or calculate one synchronously.
+
+        @param self Instance receiving the call.
+        @param request Origin, destination and travel mode.
+        @param route Optional precomputed route. When omitted, calculate it synchronously.
+        @return Installed initial route.
+        """
         active_route = route if route is not None else self._provider.calculate_route(request)
         self._activate(request, active_route)
         self._reroute_policy.reset()
@@ -55,12 +74,21 @@ class NavigationSessionController:
         return active_route
 
     def cancel(self) -> None:
-        """End the session and discard its rerouting history."""
+        """! @brief End the session and discard its rerouting history.
+
+        @param self Instance receiving the call.
+        """
         self._state = None
         self._reroute_policy.reset()
 
     def update(self, position: GeoPoint, guidance: RouteGuidanceState) -> RouteResult | None:
-        """Apply current guidance and return the replacement route when rerouting succeeds."""
+        """! @brief Apply current guidance and return the replacement route when rerouting succeeds.
+
+        @param self Instance receiving the call.
+        @param position Current position to use as the origin for recalculation.
+        @param guidance Guidance state for the same position observation.
+        @return Installed replacement route, or None if no reroute is requested.
+        """
         state = self._state
         if state is None or not self._reroute_policy.update(guidance):
             return None

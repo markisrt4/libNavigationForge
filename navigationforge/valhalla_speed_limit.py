@@ -1,7 +1,7 @@
 # SPDX-FileCopyrightText: 2026 Mark G. Russell
 # SPDX-License-Identifier: MIT
 
-"""Read mapped legal limits, never inferred routing speeds, from Valhalla."""
+"""! @brief Read mapped legal limits, never inferred routing speeds, from Valhalla."""
 
 from __future__ import annotations
 
@@ -13,14 +13,21 @@ from navigationforge.geospatial import GeoPoint
 
 
 class ValhallaTraceClient(Protocol):
-    """Operation required for trace map matching."""
+    """! @brief Operation required for trace map matching."""
 
-    def trace_attributes(self, request: dict[str, Any]) -> dict[str, Any]: ...
+    def trace_attributes(self, request: dict[str, Any]) -> dict[str, Any]:
+        """! @brief Submit a position trace for map matching.
+
+        @param self Instance receiving the call.
+        @param request Encoded Valhalla REST request.
+        @return Decoded JSON map-matching response.
+        """
+        ...
 
 
 @dataclass(frozen=True, slots=True)
 class RoadSpeedLimit:
-    """Posted road speed in meters per second and the mapped road name."""
+    """! @brief Posted road speed in meters per second and the mapped road name."""
 
     speed_mps: float
     road_name: str
@@ -50,13 +57,23 @@ def _matched_edge(result: dict[str, Any]) -> dict[str, Any] | None:
 
 
 class ValhallaSpeedLimitProvider:
-    """Look up a posted speed limit for the road matched to a location trace."""
+    """! @brief Look up a posted speed limit for the road matched to a location trace."""
 
     def __init__(self, client: ValhallaTraceClient) -> None:
+        """! @brief Initialize posted speed-limit lookup.
+
+        @param self Instance receiving the call.
+        @param client Client for the required Valhalla REST operations.
+        """
         self._client = client
 
     def lookup(self, trace: tuple[GeoPoint, ...]) -> RoadSpeedLimit | None:
-        """Return the matched posted limit when the trace is unambiguous."""
+        """! @brief Return the matched posted limit when the trace is unambiguous.
+
+        @param self Instance receiving the call.
+        @param trace Geographic positions in observation order, oldest first.
+        @return Posted speed limit and road name, or None if no reliable limit is available.
+        """
         if not trace:
             return None
         result = self._client.trace_attributes(
