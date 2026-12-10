@@ -105,3 +105,19 @@ to the output directory by absolute path. Deployment to another location
 must rewrite the graph paths before starting the service, as for existing ORC
 map packs. Validation checks the graph files and SQLite integrity. The existing
 Linux package smoke workflow exercises the live HTTP service separately.
+
+### Graph component test
+
+With the matching Valhalla binaries and `osmium` on `PATH`, run from the
+repository root:
+
+```bash
+git switch feature/navigation-utilities
+python -m pytest infrastructure/valhalla/test_graph_component.py -q
+```
+
+The test creates a PBF from the checked-in synthetic road, builds and validates
+the graph through the CLI, and starts Valhalla on a temporary loopback port
+using the published graph configuration. It checks the status endpoint and
+routes along the fixture road. Run this test explicitly when validating the
+graph port.
