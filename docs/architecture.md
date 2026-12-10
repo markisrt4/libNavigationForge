@@ -156,3 +156,11 @@ arrival and leave-by times from the route duration and arrival buffer.
 Elapsed time is applied in UTC so daylight-saving transitions preserve
 the actual trip duration. Calendar selection, destination resolution, caching
 and reminders belong to the caller.
+### Offline address resolution
+
+`SqliteGeocoder` implements `GeocoderIf` against the deployed OpenRoadCode
+search index. It resolves street addresses and looks up exact place names
+using the existing `address` and `place` tables. The caller supplies the
+database path and owns deployment. Lookup opens the index read-only, closes
+the connection after each query, and converts coordinates in degrees to
+the library's `GeoPoint` representation.
