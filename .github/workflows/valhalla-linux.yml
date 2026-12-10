@@ -1,0 +1,91 @@
+name: Valhalla Linux packages
+
+on:
+  push:
+    branches: [feature/valhalla-infrastructure]
+    tags: ['valhalla-*']
+    paths:
+      - '.github/workflows/valhalla-linux.yml'
+      - 'infrastructure/valhalla/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+        distro: [debian13, ubuntu24.04]
+        include:
+          - runner: ubuntu-24.04
+            arch: amd64
+          - runner: ubuntu-24.04-arm
+            arch: arm64
+          - distro: debian13
+            image: debian:trixie
+          - distro: ubuntu24.04
+            image: ubuntu:24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 180
+    env:
+      ARCH: ${{ matrix.arch }}
+      DISTRO: ${{ matrix.distro }}
+      BASE_IMAGE: ${{ matrix.image }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Compile and package
+        run: |
+          recipe="$PWD/infrastructure/valhalla"
+          mkdir dist
+          docker build --build-arg "BASE_IMAGE=$BASE_IMAGE" -t forge-valhalla "$recipe"
+          docker run --rm -v "$recipe:/recipe:ro" -v "$PWD/dist:/out" \
+            -e ARCH -e DISTRO -e BASE_IMAGE -e "REVISION=$GITHUB_SHA" -e BUILD_JOBS=2 \
+            forge-valhalla bash /recipe/package.sh
+      - name: Smoke test in the target distribution
+        run: |
+          docker run --rm -v "$PWD/infrastructure/valhalla:/recipe:ro" -v "$PWD/dist:/out:ro" \
+            -e ARCH -e DISTRO "$BASE_IMAGE" bash /recipe/smoke.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: valhalla-${{ matrix.distro }}-${{ matrix.arch }}
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    if: startsWith(github.ref, 'refs/tags/valhalla-')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: valhalla-*
+          merge-multiple: true
+          path: dist
+      - name: Publish tested packages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          for distro in debian13 ubuntu24.04; do
+            for arch in amd64 arm64; do
+              name="valhalla-$distro-$arch"
+              test -s "$name.tar.gz"
+              grep -Fx "revision=$GITHUB_SHA" "$name.manifest"
+              grep -Fx "distribution=$distro" "$name.manifest"
+              grep -Fx "architecture=$arch" "$name.manifest"
+            done
+          done
+          sha256sum valhalla-*.tar.gz valhalla-*.manifest > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --verify-tag --prerelease --latest=false --title "$GITHUB_REF_NAME" \
+            --notes "Valhalla binaries for Debian 13 and Ubuntu 24.04 on AMD64 and ARM64." \
+            SHA256SUMS valhalla-*.tar.gz valhalla-*.manifest
