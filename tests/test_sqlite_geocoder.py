@@ -15,17 +15,27 @@ from navigationforge.sqlite_geocoder import SqliteGeocoder
 def test_resolves_existing_address_and_place_tables(tmp_path: Path) -> None:
     database = tmp_path / "search #1.sqlite"
     with closing(sqlite3.connect(database)) as connection:
+        # Relevant tables and indexes from ORC's poi_index._create_schema.
         connection.executescript("""
             CREATE TABLE address (
-                house_number TEXT, street TEXT, city TEXT, state TEXT, postcode TEXT,
-                latitude REAL, longitude REAL
+                id TEXT PRIMARY KEY, house_number TEXT, street TEXT, unit TEXT,
+                city TEXT, state TEXT, postcode TEXT, country TEXT,
+                latitude REAL NOT NULL, longitude REAL NOT NULL
             );
+            CREATE INDEX address_street_house ON address(street COLLATE NOCASE, house_number);
+            CREATE INDEX address_city ON address(city COLLATE NOCASE);
+            CREATE INDEX address_lat_lon ON address(latitude, longitude);
             CREATE TABLE place (
-                name TEXT, kind TEXT, state TEXT, country TEXT, latitude REAL, longitude REAL
+                id TEXT PRIMARY KEY, name TEXT NOT NULL, kind TEXT, state TEXT, country TEXT,
+                latitude REAL NOT NULL, longitude REAL NOT NULL
             );
-            INSERT INTO address VALUES ('10', 'Main St', 'Detroit', 'MI', '48201', 42.3, -83.1);
-            INSERT INTO place VALUES ('Detroit', 'village', 'TX', 'US', 33.7, -95.3);
-            INSERT INTO place VALUES ('Detroit', 'city', 'MI', 'US', 42.33, -83.04);
+            CREATE INDEX place_name ON place(name COLLATE NOCASE);
+            CREATE INDEX place_kind ON place(kind);
+            INSERT INTO address VALUES (
+                'a1', '10', 'Main St', NULL, 'Detroit', 'MI', '48201', 'US', 42.3, -83.1
+            );
+            INSERT INTO place VALUES ('p1', 'Detroit', 'village', 'TX', 'US', 33.7, -95.3);
+            INSERT INTO place VALUES ('p2', 'Detroit', 'city', 'MI', 'US', 42.33, -83.04);
         """)
 
     geocoder: GeocoderIf = SqliteGeocoder(database)
