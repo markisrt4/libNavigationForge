@@ -69,3 +69,20 @@ dependency.
 The first implementation slice is the standalone Linux build and release.
 Termux distribution and independent publication of regional graphs can follow
 after OpenRoadCode consumes a verified Linux release.
+
+## Linux package contract
+
+The Valhalla Linux packages workflow builds and smoke-tests the four Linux
+targets. Branch builds upload artifacts for review. Pushing a `valhalla-*` tag
+on a reviewed revision also publishes the tested files as a prerelease.
+Each archive is named `valhalla-<distribution>-<architecture>.tar.gz` and
+contains a single `valhalla/` tree, built with the same install prefix used
+by OpenRoadCode. The matching `.manifest` records the build revision, source
+pins, distribution, architecture, and base image. The release's `SHA256SUMS`
+covers both files.
+
+OpenRoadCode's packaging job can verify the manifest and checksum, extract the
+tree into its existing staging directory, and ship its normal combined archive.
+The Linux workflow exercises the local HTTP API against a synthetic road graph.
+Regional data generation, device installation, and Termux remain separate
+integration steps.

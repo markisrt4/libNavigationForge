@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<osm version="0.6" generator="NavigationForge">
+  <node id="1" lat="42.3300" lon="-83.0500" version="1"/>
+  <node id="2" lat="42.3300" lon="-83.0490" version="1"/>
+  <node id="3" lat="42.3300" lon="-83.0480" version="1"/>
+  <way id="1" version="1">
+    <nd ref="1"/>
+    <nd ref="2"/>
+    <nd ref="3"/>
+    <tag k="highway" v="residential"/>
+    <tag k="name" v="Smoke Test Road"/>
+    <tag k="maxspeed" v="30"/>
+  </way>
+</osm>
