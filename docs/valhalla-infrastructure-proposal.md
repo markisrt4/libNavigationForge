@@ -86,3 +86,49 @@ tree into its existing staging directory, and ship its normal combined archive.
 The Linux workflow exercises the local HTTP API against a synthetic road graph.
 Regional data generation, device installation, and Termux remain separate
 integration steps.
+
+## Regional graph commands
+
+Put the Valhalla tools from the matching binary release on `PATH`, including
+their runtime libraries, then supply the same prepared PBF used to build the
+regional map pack.
+
+```bash
+python -m navigationforge.valhalla_graph build /data/region.osm.pbf /data/output/valhalla
+python -m navigationforge.valhalla_graph validate /data/output/valhalla
+```
+
+The build requires a new output directory. It stages and validates the graph
+before publishing it there. It writes the existing `valhalla.json`, `tiles/`,
+`tiles.tar`, `admins.sqlite`, and `timezones.sqlite` layout. The config points
+to the output directory by absolute path. Deployment to another location
+must rewrite the graph paths before starting the service, as for existing ORC
+map packs. Validation checks the graph files and SQLite integrity. The existing
+Linux package smoke workflow exercises the live HTTP service separately.
+
+### Graph component test
+
+On Debian or Ubuntu, install or extract the matching Valhalla Linux archive.
+From the repository root, source the host setup script and run the test in the
+same shell with your Forge CI Python environment active.
+
+```bash
+git switch feature/navigation-utilities
+source .venv-quality/bin/activate
+source scripts/setup_valhalla_host.sh &&
+    python -m pytest infrastructure/valhalla/test_graph_component.py -q
+```
+
+The setup script checks the Valhalla executables, installs the host packages
+through APT, and sets `PATH` and `LD_LIBRARY_PATH` for the current shell.
+It defaults to `/opt/openroadcode/navigation/valhalla`. If you extracted the
+archive elsewhere, pass its `valhalla` directory as the first argument, for
+example `source scripts/setup_valhalla_host.sh /path/to/valhalla`. The timezone
+builder downloads a boundary archive from GitHub, so the graph build needs
+network access.
+
+The test creates a PBF from the checked-in synthetic road, builds and validates
+the graph through the CLI, and starts Valhalla on a temporary loopback port
+using the published graph configuration. It checks the status endpoint and
+routes along the fixture road. Run this test explicitly when validating the
+graph port.
