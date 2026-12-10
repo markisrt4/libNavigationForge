@@ -7,11 +7,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import shutil
 import sqlite3
 import subprocess
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+
+_TIMEZONE_TOOLS = ("spatialite", "spatialite_tool", "curl", "unzip", "pkg-config")
 
 _GRAPH_PATHS = {
     "tile_dir": "tiles",
@@ -64,6 +68,12 @@ def build_graph(pbf: Path, output: Path) -> dict[str, int]:
     output = output.absolute()
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"Graph output already exists: {output}")
+    missing = [command for command in _TIMEZONE_TOOLS if shutil.which(command) is None]
+    if missing:
+        raise FileNotFoundError(
+            f"Missing Valhalla timezone build tools on PATH: {', '.join(missing)}. "
+            "On Debian or Ubuntu, install spatialite-bin, curl, unzip, and pkg-config."
+        )
     output.parent.mkdir(parents=True, exist_ok=True)
 
     with TemporaryDirectory(prefix=".valhalla-", dir=output.parent) as temporary:
@@ -75,8 +85,20 @@ def build_graph(pbf: Path, output: Path) -> dict[str, int]:
             command.extend((f"--mjolnir-{key.replace('_', '-')}", str(stage / name)))
         with config_path.open("w", encoding="utf-8") as config_out:
             subprocess.run(command, check=True, stdout=config_out)
-        with (stage / "timezones.sqlite").open("wb") as timezone_out:
-            subprocess.run(["valhalla_build_timezones"], check=True, stdout=timezone_out)
+        # Valhalla's timezone script downloads and removes files in its working directory.
+        timezone_work = Path(temporary) / "timezone-build"
+        timezone_work.mkdir()
+        timezone_db = stage / "timezones.sqlite"
+        with timezone_db.open("wb") as timezone_out:
+            subprocess.run(
+                ["valhalla_build_timezones"],
+                check=True,
+                stdout=timezone_out,
+                cwd=timezone_work,
+                env={**os.environ, "TMPDIR": str(timezone_work)},
+            )
+        if not timezone_db.stat().st_size:
+            raise ValueError("valhalla_build_timezones produced an empty database")
         for command_name in ("valhalla_build_admins", "valhalla_build_tiles"):
             subprocess.run([command_name, "-c", str(config_path), str(pbf)], check=True)
         subprocess.run(["valhalla_build_extract", "-c", str(config_path), "-v"], check=True)

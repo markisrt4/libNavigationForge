@@ -36,6 +36,11 @@ def _wait_for_status(service: subprocess.Popen[bytes], endpoint: str) -> None:
 def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     commands = (
         "osmium",
+        "spatialite",
+        "spatialite_tool",
+        "curl",
+        "unzip",
+        "pkg-config",
         "valhalla_build_config",
         "valhalla_build_timezones",
         "valhalla_build_admins",
@@ -47,7 +52,8 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     if missing:
         pytest.fail(
             f"Missing native tools on PATH: {', '.join(missing)}. "
-            "Add the Valhalla package's bin directory and install osmium-tool.",
+            "Add the Valhalla package's bin directory and install "
+            "osmium-tool, spatialite-bin, curl, unzip, and pkg-config.",
             pytrace=False,
         )
 
@@ -58,7 +64,7 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     subprocess.run(
         [sys.executable, "-m", "navigationforge.valhalla_graph", "build", str(pbf), str(graph)],
         check=True,
-        timeout=120,
+        timeout=600,
     )
     subprocess.run(
         [sys.executable, "-m", "navigationforge.valhalla_graph", "validate", str(graph)],
