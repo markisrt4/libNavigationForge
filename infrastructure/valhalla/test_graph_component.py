@@ -52,8 +52,8 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     if missing:
         pytest.fail(
             f"Missing native tools on PATH: {', '.join(missing)}. "
-            "Add the Valhalla package's bin directory and install "
-            "osmium-tool, spatialite-bin, curl, unzip, and pkg-config.",
+            "On Debian or Ubuntu, source scripts/setup_valhalla_host.sh "
+            "with your Valhalla installation prefix.",
             pytrace=False,
         )
 

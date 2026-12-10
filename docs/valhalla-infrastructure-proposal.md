@@ -108,23 +108,24 @@ Linux package smoke workflow exercises the live HTTP service separately.
 
 ### Graph component test
 
-With the matching Valhalla binaries and `osmium` on `PATH`, run from the
-repository root:
+On Debian or Ubuntu, install or extract the matching Valhalla Linux archive.
+From the repository root, source the host setup script and run the test in the
+same shell with your Forge CI Python environment active.
 
 ```bash
 git switch feature/navigation-utilities
-valhalla_prefix=/opt/openroadcode/navigation/valhalla
-export PATH="$valhalla_prefix/bin:$PATH"
-export LD_LIBRARY_PATH="$valhalla_prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-command -v osmium spatialite spatialite_tool curl unzip pkg-config valhalla_build_config valhalla_service
-python -m pytest infrastructure/valhalla/test_graph_component.py -q
+source .venv-quality/bin/activate
+source scripts/setup_valhalla_host.sh &&
+    python -m pytest infrastructure/valhalla/test_graph_component.py -q
 ```
 
-Use the actual installation prefix if Valhalla lives elsewhere. The
-`osmium-tool` package provides `osmium` on Debian and Ubuntu. Install
-`spatialite-bin` for `spatialite` and `spatialite_tool`, plus `curl`, `unzip`
-and `pkg-config` for Valhalla's timezone builder. The timezone builder
-downloads a boundary archive from GitHub, so the build needs network access.
+The setup script checks the Valhalla executables, installs the host packages
+through APT, and sets `PATH` and `LD_LIBRARY_PATH` for the current shell.
+It defaults to `/opt/openroadcode/navigation/valhalla`. If you extracted the
+archive elsewhere, pass its `valhalla` directory as the first argument, for
+example `source scripts/setup_valhalla_host.sh /path/to/valhalla`. The timezone
+builder downloads a boundary archive from GitHub, so the graph build needs
+network access.
 
 The test creates a PBF from the checked-in synthetic road, builds and validates
 the graph through the CLI, and starts Valhalla on a temporary loopback port
