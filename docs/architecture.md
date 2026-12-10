@@ -126,3 +126,20 @@ distance-proportional timing.
 be used with a caller-owned HTTP transport. `GeographicBounds.local` provides
 a nonwrapping SI rectangle for nearby queries. Split queries at the antimeridian
 when the caller needs coverage on both sides of it.
+
+### Route sessions and Valhalla providers
+
+`NavigationSessionController` joins a `RouteProvider`, an existing
+`RouteGuidanceController`, and a `ReroutePolicy`. The runtime supplies each
+position and its guidance state from the same observation. The policy waits
+for sustained off-route guidance, spaces retries by a cooldown, and preserves
+the active route on failed recalculation. The runtime owns scheduling and
+calls the session from its navigation thread.
+
+`ValhallaRouteProvider` implements the provider interface using
+`ValhallaRouteCodec` and an injected REST client. Call `refresh_status()`
+to probe the service before the first route request. The same ORC HTTP client
+can be passed to `ValhallaSpeedLimitProvider`, which returns posted speed in
+meters per second when map matching identifies the road with sufficient
+confidence. ORC can keep configuring the existing endpoint and converting
+domain values for publication and display.
