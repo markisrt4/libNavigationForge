@@ -9,8 +9,8 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from urllib.error import URLError
-from urllib.request import Request, urlopen
+from urllib.error import HTTPError, URLError
+from urllib.request import OpenerDirector, ProxyHandler, Request, build_opener
 
 import pytest
 
@@ -21,16 +21,25 @@ def _unused_loopback_port() -> int:
         return int(listener.getsockname()[1])
 
 
-def _wait_for_status(service: subprocess.Popen[bytes], endpoint: str) -> None:
+def _wait_for_status(
+    client: OpenerDirector, service: subprocess.Popen[bytes], endpoint: str
+) -> None:
     deadline = time.monotonic() + 20.0
+    last_error = "no response"
     while service.poll() is None and time.monotonic() < deadline:
         try:
-            with urlopen(f"{endpoint}/status", timeout=1) as response:
+            with client.open(f"{endpoint}/status", timeout=1) as response:
                 if response.status == 200:
                     return
-        except (URLError, TimeoutError):
-            time.sleep(0.25)
-    raise AssertionError("Valhalla did not serve /status for the published graph")
+                last_error = f"HTTP {response.status}"
+        except (URLError, TimeoutError) as exc:
+            last_error = str(exc)
+        time.sleep(0.25)
+
+    exit_code = service.poll()
+    if exit_code is not None:
+        raise AssertionError(f"Valhalla exited with code {exit_code} before serving /status")
+    raise AssertionError(f"Valhalla /status was not ready at {endpoint}: {last_error}")
 
 
 def test_published_graph_serves_a_route(tmp_path: Path) -> None:
@@ -83,9 +92,17 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
         assert Path(config["mjolnir"][key]) == graph / filename
 
     port = _unused_loopback_port()
-    config["httpd"]["service"]["listen"] = f"tcp://127.0.0.1:{port}"
+    config["httpd"]["service"].update(
+        listen=f"tcp://127.0.0.1:{port}",
+        loopback="inproc://graph-test-loopback",
+        interrupt="inproc://graph-test-interrupt",
+    )
+    # Keep internal workers off the shared /tmp sockets used by a running ORC service.
+    for worker in ("loki", "thor", "odin", "meili"):
+        config[worker]["service"]["proxy"] = f"inproc://graph-test-{worker}"
     config_path.write_text(json.dumps(config), encoding="utf-8")
     endpoint = f"http://127.0.0.1:{port}"
+    client = build_opener(ProxyHandler({}))
     request = Request(
         f"{endpoint}/route",
         data=json.dumps(
@@ -108,12 +125,18 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
             stderr=subprocess.STDOUT,
         )
         try:
-            _wait_for_status(service, endpoint)
-            with urlopen(request, timeout=10) as response:
-                route = json.load(response)
-            assert route["trip"]["legs"]
-        except (AssertionError, OSError) as exc:
-            raise AssertionError(log.read_text(encoding="utf-8", errors="replace")) from exc
+            _wait_for_status(client, service, endpoint)
+            try:
+                with client.open(request, timeout=10) as response:
+                    route = json.load(response)
+            except HTTPError as exc:
+                with exc:
+                    detail = exc.read(4096).decode("utf-8", errors="replace")
+                raise AssertionError(f"Valhalla /route returned HTTP {exc.code}: {detail}") from exc
+            assert route["trip"]["legs"], "Valhalla /route returned no legs"
+        except (AssertionError, OSError, ValueError, KeyError) as exc:
+            service_log = log.read_text(encoding="utf-8", errors="replace")
+            raise AssertionError(f"{exc}\nValhalla service log:\n{service_log}") from exc
         finally:
             if service.poll() is None:
                 service.terminate()
