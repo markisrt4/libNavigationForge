@@ -94,12 +94,13 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     port = _unused_loopback_port()
     config["httpd"]["service"].update(
         listen=f"tcp://127.0.0.1:{port}",
-        loopback="inproc://graph-test-loopback",
-        interrupt="inproc://graph-test-interrupt",
+        loopback="ipc://loopback",
+        interrupt="ipc://interrupt",
     )
-    # Keep internal workers off the shared /tmp sockets used by a running ORC service.
+    # Valhalla workers create separate ZeroMQ contexts. Relative IPC paths
+    # let those contexts communicate while keeping sockets in the test directory.
     for worker in ("loki", "thor", "odin", "meili"):
-        config[worker]["service"]["proxy"] = f"inproc://graph-test-{worker}"
+        config[worker]["service"]["proxy"] = f"ipc://{worker}"
     config_path.write_text(json.dumps(config), encoding="utf-8")
     endpoint = f"http://127.0.0.1:{port}"
     client = build_opener(ProxyHandler({}))
@@ -121,6 +122,7 @@ def test_published_graph_serves_a_route(tmp_path: Path) -> None:
     with log.open("wb") as output:
         service = subprocess.Popen(
             ["valhalla_service", str(config_path), "1"],
+            cwd=tmp_path,
             stdout=output,
             stderr=subprocess.STDOUT,
         )
