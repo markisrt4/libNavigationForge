@@ -143,3 +143,16 @@ can be passed to `ValhallaSpeedLimitProvider`, which returns posted speed in
 meters per second when map matching identifies the road with sufficient
 confidence. ORC can keep configuring the existing endpoint and converting
 domain values for publication and display.
+
+### Position fallback and journey estimates
+
+`FallbackPositionSource` runs two `PositionSourceIf` implementations. A valid,
+uncached primary fix suppresses fallback reports until the freshness window
+expires. Subsequent valid primary fixes resume priority. The caller wires the
+concrete sources and owns the source lifecycle.
+
+`estimate_journey` calculates a route through `RouteProvider`, then derives
+arrival and leave-by times from the route duration and arrival buffer.
+Elapsed time is applied in UTC so daylight-saving transitions preserve
+the actual trip duration. Calendar selection, destination resolution, caching
+and reminders belong to the caller.

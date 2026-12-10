@@ -86,3 +86,22 @@ tree into its existing staging directory, and ship its normal combined archive.
 The Linux workflow exercises the local HTTP API against a synthetic road graph.
 Regional data generation, device installation, and Termux remain separate
 integration steps.
+
+## Regional graph commands
+
+Put the Valhalla tools from the matching binary release on `PATH`, including
+their runtime libraries, then supply the same prepared PBF used to build the
+regional map pack.
+
+```bash
+python -m navigationforge.valhalla_graph build /data/region.osm.pbf /data/output/valhalla
+python -m navigationforge.valhalla_graph validate /data/output/valhalla
+```
+
+The build requires a new output directory. It stages and validates the graph
+before publishing it there. It writes the existing `valhalla.json`, `tiles/`,
+`tiles.tar`, `admins.sqlite`, and `timezones.sqlite` layout. The config points
+to the output directory by absolute path. Deployment to another location
+must rewrite the graph paths before starting the service, as for existing ORC
+map packs. Validation checks the graph files and SQLite integrity. The existing
+Linux package smoke workflow exercises the live HTTP service separately.
