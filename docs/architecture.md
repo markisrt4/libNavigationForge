@@ -143,3 +143,12 @@ can be passed to `ValhallaSpeedLimitProvider`, which returns posted speed in
 meters per second when map matching identifies the road with sufficient
 confidence. ORC can keep configuring the existing endpoint and converting
 domain values for publication and display.
+
+### Offline address resolution
+
+`SqliteGeocoder` implements `GeocoderIf` against the deployed OpenRoadCode
+search index. It resolves street addresses and looks up exact place names
+using the existing `address` and `place` tables. The caller supplies the
+database path and owns deployment. Lookup opens the index read-only, closes
+the connection after each query, and converts coordinates in degrees to
+the library's `GeoPoint` representation.
