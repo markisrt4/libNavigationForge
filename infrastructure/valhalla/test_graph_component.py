@@ -3,6 +3,7 @@
 """Opt-in component test requiring native Valhalla tools and osmium on PATH."""
 
 import json
+import shutil
 import socket
 import subprocess
 import sys
@@ -10,6 +11,8 @@ import time
 from pathlib import Path
 from urllib.error import URLError
 from urllib.request import Request, urlopen
+
+import pytest
 
 
 def _unused_loopback_port() -> int:
@@ -31,6 +34,23 @@ def _wait_for_status(service: subprocess.Popen[bytes], endpoint: str) -> None:
 
 
 def test_published_graph_serves_a_route(tmp_path: Path) -> None:
+    commands = (
+        "osmium",
+        "valhalla_build_config",
+        "valhalla_build_timezones",
+        "valhalla_build_admins",
+        "valhalla_build_tiles",
+        "valhalla_build_extract",
+        "valhalla_service",
+    )
+    missing = [command for command in commands if shutil.which(command) is None]
+    if missing:
+        pytest.fail(
+            f"Missing native tools on PATH: {', '.join(missing)}. "
+            "Add the Valhalla package's bin directory and install osmium-tool.",
+            pytrace=False,
+        )
+
     fixture = Path(__file__).with_name("smoke.osm").resolve()
     pbf = tmp_path / "fixture.osm.pbf"
     graph = tmp_path / "valhalla"

@@ -113,8 +113,16 @@ repository root:
 
 ```bash
 git switch feature/navigation-utilities
+valhalla_prefix=/opt/openroadcode/navigation/valhalla
+export PATH="$valhalla_prefix/bin:$PATH"
+export LD_LIBRARY_PATH="$valhalla_prefix/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+command -v osmium valhalla_build_config valhalla_service
 python -m pytest infrastructure/valhalla/test_graph_component.py -q
 ```
+
+Use the actual installation prefix if Valhalla lives elsewhere. The
+`osmium-tool` package provides the `osmium` executable on Debian and Ubuntu.
+A Python virtual environment alone does not provide these native tools.
 
 The test creates a PBF from the checked-in synthetic road, builds and validates
 the graph through the CLI, and starts Valhalla on a temporary loopback port
