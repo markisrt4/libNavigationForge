@@ -19,10 +19,6 @@ jobs:
       - name: Install pinned Forge CI
         run: bash scripts/install_forge_ci.sh
       - name: Provision dependencies
-        run: |
-          source .venv-quality/bin/activate
-          forge-ci setup
+        run: ci/forge setup
       - name: Shared quality gate
-        run: |
-          source .venv-quality/bin/activate
-          forge-ci quality
+        run: ci/forge quality
