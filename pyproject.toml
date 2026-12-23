@@ -12,6 +12,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = []
 
+[project.optional-dependencies]
+quality = ["tzdata>=2025.2"]
+
 [tool.setuptools.packages.find]
 include = ["navigationforge*"]
 

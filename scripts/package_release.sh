@@ -4,32 +4,33 @@ set -euo pipefail
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 # Use an empty distribution directory so stale packages cannot be released.
-mkdir -p dist
+release_dir=dist/release
+mkdir -p "$release_dir"
 shopt -s nullglob dotglob
-existing=(dist/*)
+existing=("$release_dir"/*)
 if (( ${#existing[@]} )); then
-    echo "Move existing files out of dist before packaging." >&2
+    echo "Move existing files out of $release_dir before packaging." >&2
     exit 1
 fi
 
 export SOURCE_DATE_EPOCH
 SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
-ci/forge build
+.venv-quality/bin/python -I -m build --outdir "$release_dir"
 
 version="$(.venv-quality/bin/python -I -c \
     'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-wheels=(dist/*.whl)
-sdists=(dist/*.tar.gz)
+wheels=("$release_dir"/*.whl)
+sdists=("$release_dir"/*.tar.gz)
 [[ ${#wheels[@]} == 1 && ${#sdists[@]} == 1 ]]
 wheel="libnavigationforge-$version-py3-none-any.whl"
 sdist="libnavigationforge-$version.tar.gz"
-[[ "${wheels[0]}" == "dist/$wheel" && "${sdists[0]}" == "dist/$sdist" ]]
+[[ "${wheels[0]}" == "$release_dir/$wheel" && "${sdists[0]}" == "$release_dir/$sdist" ]]
 
 work="$(mktemp -d)"
 trap 'rm -rf -- "$work"' EXIT
 for asset in "$wheel" "$sdist"; do
-    package="$PWD/dist/$asset"
+    package="$PWD/$release_dir/$asset"
     environment="$work/$asset.venv"
     .venv-quality/bin/python -I -m venv "$environment"
     (
@@ -55,7 +56,8 @@ package = metadata("libNavigationForge")
 assert package["Version"] == sys.argv[1]
 assert package["Requires-Python"] == ">=3.12"
 assert package["License-Expression"] == "MIT"
-assert not package.get_all("Requires-Dist")
+for requirement in package.get_all("Requires-Dist", []):
+    assert requirement.partition(";")[2].strip() == 'extra == "quality"', requirement
 assert files("navigationforge").joinpath("py.typed").is_file()
 assert all(callable(api) for api in (FallbackPositionSource, ValhallaRouteProvider, build_graph))
 with TemporaryDirectory() as work:
@@ -74,7 +76,7 @@ PY
 done
 
 (
-    cd dist
+    cd "$release_dir"
     sha256sum "$wheel" "$sdist" > SHA256SUMS
     sha256sum --strict -c SHA256SUMS
 )

@@ -19,6 +19,6 @@ jobs:
       - name: Install pinned Forge CI
         run: bash scripts/install_forge_ci.sh
       - name: Provision dependencies
-        run: ci/forge setup
+        run: ci/forge setup --extra quality
       - name: Shared quality gate
         run: ci/forge quality

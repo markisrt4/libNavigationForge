@@ -27,16 +27,16 @@ jobs:
         with:
           python-version: '3.12'
       - name: Provision Forge CI
-        run: bash scripts/install_forge_ci.sh && ci/forge setup
+        run: bash scripts/install_forge_ci.sh && ci/forge setup --extra quality
       - name: Build and smoke-test distributions
         run: bash scripts/package_release.sh
       - uses: actions/upload-artifact@v4
         with:
           name: navigationforge-python-${{ github.sha }}
           path: |
-            dist/*.whl
-            dist/*.tar.gz
-            dist/SHA256SUMS
+            dist/release/*.whl
+            dist/release/*.tar.gz
+            dist/release/SHA256SUMS
           if-no-files-found: error
 
   publish:
