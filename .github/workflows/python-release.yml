@@ -1,0 +1,70 @@
+name: Python package release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish assets for an existing version tag at this main revision
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: navigationforge-python-release
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Provision Forge CI
+        run: bash scripts/install_forge_ci.sh && ci/forge setup
+      - name: Build and smoke-test distributions
+        run: bash scripts/package_release.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: navigationforge-python-${{ github.sha }}
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+            dist/SHA256SUMS
+          if-no-files-found: error
+
+  publish:
+    if: inputs.publish && github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: navigationforge-python-${{ github.sha }}
+          path: dist
+      - name: Publish verified Python distributions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(python3 -I -c 'import tomllib; print(tomllib.load(open("pyproject.toml", "rb"))["project"]["version"])')"
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          tag="v$version"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA"
+          cd dist
+          sha256sum --strict -c SHA256SUMS
+          gh release create "$tag" "libnavigationforge-$version-py3-none-any.whl" \
+            "libnavigationforge-$version.tar.gz" SHA256SUMS \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "libNavigationForge $version" \
+            --notes "Python distributions verified from $GITHUB_SHA."

@@ -21,14 +21,19 @@ python -m pytest
 git diff --check
 ```
 
-Build the library wheel without collecting dependency wheels:
+Prepare and verify the Python release assets from the repository root with
+Python 3.12+ and an empty `dist/` directory:
 
 ```bash
-python -m pip wheel --no-deps . -w dist/
+bash scripts/install_forge_ci.sh && ci/forge setup && bash scripts/package_release.sh
 ```
 
-Publish only the library wheel, source distribution and checksums. Do not
-publish quality-tool wheels or virtual environments.
+The same command builds the wheel and source distribution in the **Python
+package release** workflow. It installs each into a fresh environment and
+checks the metadata, typing marker, and public navigation imports before
+writing `dist/SHA256SUMS`. Dispatch with publication enabled from `main` after
+the matching `v<version>` tag points to that revision. Native Valhalla packages
+use their own `valhalla-*` tags and workflow.
 
 See [architecture](docs/architecture.md#camera-and-provider-integration) for
 the tracked-object session, geographic camera API, and routing provider contracts.
